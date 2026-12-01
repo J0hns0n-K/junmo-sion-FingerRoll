@@ -26,6 +26,7 @@
 *.sqlite3-wal
 *.sqlite3-shm
 *.bin
+*.uf2
 *.fpt
 *.dat
 *.zip

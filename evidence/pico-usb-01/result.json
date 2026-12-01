@@ -1,0 +1,77 @@
+{
+  "id": "pico-usb-01",
+  "recordedAtUtc": "2026-12-01T11:48:59.294Z",
+  "operator": "AI assistant",
+  "physicalConnection": "User reported connecting the board following BOOTSEL guidance; physical action not directly observed",
+  "baseRevision": "758be9570755527df91c6c44687a53a20a2299e6",
+  "inputs": {
+    "requestedBoard": "Pico H per order conversation; exact physical variant not independently inspected",
+    "observedBootLabel": "RPI-RP2",
+    "observedBootBoardId": "RPI-RP2",
+    "bootMetadataModel": "Raspberry Pi RP2",
+    "firmwareUrl": "https://micropython.org/resources/firmware/RPI_PICO-20260824-v1.29.0.uf2",
+    "firmware": "RPI_PICO-20260824-v1.29.0.uf2",
+    "firmwareBytes": 680960,
+    "firmwareSha256": "e1160e602e277d85920adb5fe741435edccba9ba6ecadc85fdab75252eeff4e9",
+    "hashMeaning": "Locally computed record identity; not an independently published vendor checksum"
+  },
+  "commands": [
+    "Get-CimInstance Win32_LogicalDisk (filter RPI-RP2) and Win32_SerialPort (filter Raspberry Pi USB)",
+    "& '.\\scripts\\install-pico-micropython.ps1' -DriveRoot 'D:\\'",
+    "& '.\\scripts\\probe-pico-usb.ps1' -Port 'COM8'",
+    "PowerShell Parser.ParseFile for both scripts; installer refused non-Pico C drive before copying; corrected console projection checked without reflashing"
+  ],
+  "install": {
+    "startedAtUtc": "2026-12-01T11:43:07.9570546Z",
+    "completedAtUtc": "2026-12-01T11:43:11.6357636Z",
+    "validatedUf2Blocks": 1330,
+    "copyReturnedSuccessfully": true,
+    "sourceSnapshot": "install-source-run-01.txt",
+    "sourceSnapshotSha256": "7abf92e0c0ef615471df90eb116f4cc49b765de1b09260043b6303de5bf600d8",
+    "firstConsoleSummary": {
+      "firmware": null,
+      "sha256": null,
+      "bytes": null,
+      "validatedBlocks": null,
+      "status": null
+    },
+    "note": "First console summary projected an OrderedDictionary incorrectly and printed null fields. The local saved install record and UF2 copy succeeded. AI corrected the console projection and checked it separately, without reflashing."
+  },
+  "usbProbe": {
+    "startedAtUtc": "2026-12-01T11:44:52.8833141Z",
+    "completedAtUtc": "2026-12-01T11:44:53.3805570Z",
+    "port": "COM8",
+    "baudRateSetting": 115200,
+    "command": "import sys, json; print('FR_USB_RESULT=' + json.dumps({'runtime': sys.implementation.name, 'version': list(sys.implementation.version[:3]), 'firmwareTarget': sys.implementation._machine})); print('FR_USB_DONE')",
+    "runtime": "micropython",
+    "version": [
+      1,
+      29,
+      0
+    ],
+    "firmwareTarget": "Raspberry Pi Pico with RP2040",
+    "passed": true
+  },
+  "scriptChecks": {
+    "operator": "AI assistant",
+    "checkedAtUtc": "2026-12-01T11:46:10.9877317Z",
+    "syntaxPassed": [
+      "install-pico-micropython.ps1",
+      "probe-pico-usb.ps1"
+    ],
+    "nonPicoDriveRejected": true,
+    "consoleProjectionPassed": true,
+    "reflashed": false
+  },
+  "sourceSha256": {
+    "scripts/install-pico-micropython.ps1": "b3367f5a1b081ff80365f62a04c56ecfc3cc0ea154dd7f5f364bb3fc77d86a6c",
+    "scripts/probe-pico-usb.ps1": "8aaf83687835f5f526590d9047f1dd2975c1895b8306db87c95b05697d429060"
+  },
+  "limitations": [
+    "USB enumeration, firmware reboot and REPL response only; no sensor UART, fingerprints or attendance tested",
+    "Firmware target name does not independently establish the physical Pico H variant",
+    "No GPIO or sensor commands were issued; physical sensor wiring was not inspected",
+    "Original photos, firmware binary, boot metadata file and raw serial reply remain outside Git",
+    "Installer/probe and execution are AI-authored/AI-operated; upstream MicroPython firmware is authored by its project; no student independent implementation claimed"
+  ]
+}
