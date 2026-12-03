@@ -1,0 +1,22 @@
+[
+  {
+    "path": "firmware/pico_sensor_probe.py",
+    "sha256": "0f460c543df11b8085ea5fa8656a5411764429410ccc35e03f3cf95a1260a3c1"
+  },
+  {
+    "path": "scripts/probe-pico-sensor.ps1",
+    "sha256": "a19bf8619809ae3ebe23ededd34bc034576c78bade2f941e3b01c4beb8a03f13"
+  },
+  {
+    "path": "evidence/pico-sensor-01/host-source-run-01.txt",
+    "sha256": "81019fd7de2b594aedb8f284072443bc9f42834d4401068f3ebb18c5076d5e8e"
+  },
+  {
+    "path": "evidence/pico-sensor-01/result.json",
+    "sha256": "9cccbfee5c4f813ad9306ff8e8edcb141a393bc5438a3bafd79e9c6cb5b1f90f"
+  },
+  {
+    "path": "docs/PICO_SENSOR_PROBE.md",
+    "sha256": "eb105599218e68824444d34fd380b52753f636f3a99f80ae641f646215dfd150"
+  }
+]

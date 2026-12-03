@@ -1,0 +1,67 @@
+{
+  "id": "pico-sensor-01",
+  "recordedAtUtc": "2026-12-03T11:40:48.2444281Z",
+  "operator": "AI assistant",
+  "physicalConnection": "User reported connecting; wiring and electrical ratings not independently inspected or measured",
+  "baseRevision": "b6aa82ba7d9567b53f0f2395a5a6403928afc29f",
+  "sourceSha256": "0f460c543df11b8085ea5fa8656a5411764429410ccc35e03f3cf95a1260a3c1",
+  "hostScriptSha256": "a19bf8619809ae3ebe23ededd34bc034576c78bade2f941e3b01c4beb8a03f13",
+  "command": "./scripts/probe-pico-sensor.ps1 -Port COM8",
+  "inputs": {
+    "usbPort": "COM8",
+    "rxGpio": 1,
+    "txGpio": 0,
+    "baud": 57600,
+    "sentCommands": [
+      "0x13 factory-default verification",
+      "0x0F read parameters after successful verification"
+    ],
+    "uart": 0
+  },
+  "firstAttempt": {
+    "error": "Host result regex expected the result marker at line start; raw REPL returns OK immediately followed by stdout",
+    "syntheticParserChecksPassed": 6,
+    "hostToolCompleted": false,
+    "rawFileLabel": "probe-20261203-203752860-raw.txt",
+    "correctedParserRecoveredOriginalReply": true,
+    "validAcknowledgementTypes": 2,
+    "sourceSnapshotSha256": "81019fd7de2b594aedb8f284072443bc9f42834d4401068f3ebb18c5076d5e8e",
+    "sensorQueriesSucceeded": true,
+    "sourceSnapshot": "host-source-run-01.txt",
+    "timeMeaning": "Filename uses local run identifier; exact UART start/end was not saved by the first failing host tool"
+  },
+  "correctedAttempt": {
+    "parameterRead": {
+      "confirmation": 0,
+      "payload_bytes": 17,
+      "outcome": "valid_ack",
+      "discarded_bytes": 0,
+      "invalid_frames": 0
+    },
+    "hostToolCompleted": true,
+    "startedAtUtc": "2026-12-03T11:38:45.5672416Z",
+    "verification": {
+      "confirmation": 0,
+      "payload_bytes": 1,
+      "outcome": "valid_ack",
+      "discarded_bytes": 0,
+      "invalid_frames": 0
+    },
+    "sensorCommunicationPassed": true,
+    "syntheticParserChecksPassed": 6,
+    "completedAtUtc": "2026-12-03T11:38:48.1039731Z"
+  },
+  "limitations": [
+    "Two executions on the same connected setup, not independent hardware samples or recognition-rate evidence",
+    "Six unique synthetic parser checks; repetitions are not added to the earlier 152 attendance tests",
+    "Exact variants, physical pin mapping, voltage/current ratings and long-term stability not independently measured",
+    "RAM-only diagnostic; no board file/firmware update, biometric image/template, enrolment/search/deletion or configuration write",
+    "No student identity, attendance integration, school operation or outbound messages",
+    "Raw USB replies and local device records excluded from Git; only minimal derived status retained"
+  ],
+  "sources": [
+    "https://github.com/adafruit/Adafruit-Fingerprint-Sensor-Library",
+    "https://docs.micropython.org/en/latest/rp2/quickref.html#uart-serial-bus",
+    "https://datasheets.raspberrypi.com/pico/Pico-R3-A4-Pinout.pdf"
+  ]
+}
