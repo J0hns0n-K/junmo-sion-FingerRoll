@@ -15,7 +15,7 @@ function recordFromRow(row) {
     });
 }
 
-export function openAttendanceStore(databasePath) {
+export function openAttendanceStore(databasePath, { allowLaterReviews = false } = {}) {
     if (typeof databasePath !== 'string' || databasePath.trim() === '') {
         throw new Error('저장할 데이터베이스 경로를 지정해주세요.');
     }
@@ -105,7 +105,7 @@ export function openAttendanceStore(databasePath) {
             },
             recordReview(input) {
                 ensureOpen();
-                const review = validateReview(input);
+                const review = validateReview(input, { allowLaterReviews });
                 return transaction(true, () => {
                     const history = selectReviews.all(review.attendanceDate, review.studentId).map(reviewFromRow);
                     const previous = history.at(-1);
@@ -137,9 +137,10 @@ export function openAttendanceStore(databasePath) {
                 validateDate(attendanceDate);
                 return Object.freeze(selectReviews.all(attendanceDate, studentId).map(reviewFromRow));
             },
-            getRosterSummary(input) {
+            getRosterSummary(input, { reviewAsOf } = {}) {
                 ensureOpen();
                 const request = validateRosterRequest(input);
+                if (reviewAsOf !== undefined) request.reviewAsOfMilliseconds = parseTimestamp(reviewAsOf, '검토 조회 시각');
                 return transaction(false, () => projectRoster(request,
                     selectDay.all(request.attendanceDate).map(recordFromRow),
                     selectReviewDay.all(request.attendanceDate).map(reviewFromRow)));

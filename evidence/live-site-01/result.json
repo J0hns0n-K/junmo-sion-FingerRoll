@@ -1,0 +1,127 @@
+{
+  "id": "live-site-01",
+  "operator": "AI assistant",
+  "recordedAtUtc": "2026-12-03T14:10:27.7975435Z",
+  "baseRevision": "b227b1ec8956a99d74bf41a025ac350aee39ae3a",
+  "implementation": "Local authenticated real-clock website, hardware RPC agent and private persistent store; separate from preserved synthetic demos",
+  "softwareExecution": {
+    "operator": "AI assistant",
+    "startedAtUtc": "2026-12-03T14:07:06.0087118Z",
+    "completedAtUtc": "2026-12-03T14:07:12.6602328Z",
+    "nodeVersion": "v24.22.3",
+    "nodeExit": 0,
+    "nodeCommand": [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "practice\\task-001a.test.mjs",
+      "practice\\task-001a.validation.test.mjs",
+      "test\\daily-attendance.test.mjs",
+      "test\\demo-server.test.mjs",
+      "test\\live-server.test.mjs",
+      "test\\notification-preview.test.mjs",
+      "test\\persistent-demo.test.mjs",
+      "test\\roster.test.mjs",
+      "test\\synthetic-scan-client.test.mjs"
+    ]
+  },
+  "softwareResults": {
+    "pythonTotal": 27,
+    "pythonPassed": 27,
+    "javascriptFailed": 0,
+    "javascriptTotal": 183,
+    "javascriptPassed": 183,
+    "newJavascript": 22,
+    "priorJavascript": 161,
+    "priorPython": 15,
+    "newPython": 12,
+    "syntheticFixturesOnly": true
+  },
+  "earlyFailures": {
+    "tests": 2,
+    "hardwareFix": "Use the already available PowerShell 7 RemoteSigned environment; no policy change or bypass",
+    "output": "initial-failed-tests.tap",
+    "cause": "Test fixture crossed 8-hour session expiry while jumping dates",
+    "fix": "Reauthenticate in tests, without weakening authentication",
+    "hardware": "Initial Windows PowerShell script execution refused by its default execution policy",
+    "source": "initial-test-source.txt",
+    "rawHardwareDiagnosticsExcludedFromGit": true
+  },
+  "actualHardware": {
+    "passed": true,
+    "uniqueDeviceIdsSlotListsAndRawRepliesExcluded": true,
+    "startedAtUtc": "2026-12-03T13:59:15.287Z",
+    "noCaptureRequested": true,
+    "completedAtUtc": "2026-12-03T13:59:42.928Z",
+    "sourceSha256": {
+      "src/serial-device.mjs": "e720293c25a366a22ee42ee03b6330f652075b0e13dd9c68e15b99d95a6b98de",
+      "scripts/device-bridge.ps1": "05a321c9a6f0372897a373e9a636ab86e9fe14e27fdd712a1dec92a976577f31",
+      "firmware/device_agent.py": "cad84bb01ed32afc905aedcb69369288f685854e8f4fba3cf4633b096d3fdfa6",
+      "firmware/pico_sensor_probe.py": "0f460c543df11b8085ea5fa8656a5411764429410ccc35e03f3cf95a1260a3c1"
+    },
+    "operations": [
+      "RAM agent startup with inventory",
+      "ping",
+      "inventory",
+      "shutdown"
+    ]
+  },
+  "browser": {
+    "operator": "AI assistant via browser",
+    "fixtureUrls": [
+      "http://127.0.0.1:4321",
+      "http://127.0.0.1:4322"
+    ],
+    "narrowViewport": {
+      "width": 648,
+      "scrollWidth": 637
+    },
+    "enrollmentUiUsedFakeTransport": true,
+    "accessibilitySnapshot": "attendance-final-ax.txt",
+    "earlierClippedOverrideImagesKeptOnlyLocally": true,
+    "permanentDeletionVerifiedByAutomatedTemporaryDatabaseTest": true,
+    "screenshot": "attendance-final.jpg",
+    "observed": [
+      "Heading changed to 출석체크; former subtitle and virtual-clock controls absent",
+      "Current Korea date/time advances",
+      "Normal green rgb(34,118,74); review amber rgb(156,108,33); unconfirmed red rgb(181,46,56)",
+      "Left sidebar at a wide viewport; stacked journal at narrow viewport",
+      "Fixture enrollment dialog progresses and completes via backend",
+      "Journal trash and restore preserve original records",
+      "Real-data site opened at 4320 with empty initial administrator setup"
+    ],
+    "temporaryViewportReset": true,
+    "publicAxTrailingWhitespaceNormalized": true,
+    "wideViewport": {
+      "sidebarLeft": 0,
+      "mainLeft": 215,
+      "reportedWidth": 984
+    }
+  },
+  "runtime": {
+    "url": "http://127.0.0.1:4320",
+    "sensorTimestamp": "Laptop reception time of the matching result",
+    "initialSetupObserved": true,
+    "noDefaultAdminPassword": true,
+    "emptySeparateDatabaseOnFirstRun": true,
+    "realClock": "OS clock, formatted Asia/Seoul",
+    "realEnrollmentAndAttendanceThroughNewWebsiteNotPerformed": true
+  },
+  "privacy": {
+    "runtimeDatabaseCredentialsMappingsAndDeviceMetadataExcludedFromGit": true,
+    "imageTemplateExportCommandsForbidden": true,
+    "notificationsSent": 0,
+    "actualApprovalConsentPreparation": "User reported prepared; not independently verified",
+    "noRealRosterImported": true,
+    "originalReportPrivate": true
+  },
+  "limitations": [
+    "Not a completed school rollout or legal/security certification",
+    "New website end-to-end physical enrolment/attendance still requires owner setup and actual user operation",
+    "Automated and browser workflow checks use synthetic identities and a fake sensor transport; distinct from actual read-only USB checks",
+    "Single local administrator, loopback HTTP only; no public hosting or network/TLS deployment",
+    "No disk/sensor encryption, tamper proof device authentication, recognition-rate or forensic erasure verification",
+    "Retention deletion waits for the physical sensor connection; operational date deletion is frozen rather than silently recreating first attendance",
+    "All implementation, tests, execution and documentation are AI work; account identity does not establish student authorship"
+  ]
+}

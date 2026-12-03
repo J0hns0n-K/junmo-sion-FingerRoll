@@ -1,0 +1,32 @@
+test_cancel_before_store_does_not_mutate_existing_records (device_agent_test.AgentTests.test_cancel_before_store_does_not_mutate_existing_records) ... ok
+test_cancellation_after_commit_attempt_still_cleans_up (device_agent_test.AgentTests.test_cancellation_after_commit_attempt_still_cleans_up) ... ok
+test_delete_checks_absence_and_preserves_unrelated_slots (device_agent_test.AgentTests.test_delete_checks_absence_and_preserves_unrelated_slots) ... ok
+test_deleting_an_already_absent_slot_does_not_send_delete (device_agent_test.AgentTests.test_deleting_an_already_absent_slot_does_not_send_delete) ... ok
+test_enrollment_preserves_other_records_and_retains_only_the_new_owned_record (device_agent_test.AgentTests.test_enrollment_preserves_other_records_and_retains_only_the_new_owned_record) ... ok
+test_existing_slot_is_never_overwritten (device_agent_test.AgentTests.test_existing_slot_is_never_overwritten) ... ok
+test_exports_config_changes_and_whole_delete_are_forbidden (device_agent_test.AgentTests.test_exports_config_changes_and_whole_delete_are_forbidden) ... ok
+test_failed_cleanup_is_explicit (device_agent_test.AgentTests.test_failed_cleanup_is_explicit) ... ok
+test_held_finger_requires_removal_before_a_new_scan (device_agent_test.AgentTests.test_held_finger_requires_removal_before_a_new_scan) ... ok
+test_invalid_boolean_and_out_of_range_slots_fail_before_writes (device_agent_test.AgentTests.test_invalid_boolean_and_out_of_range_slots_fail_before_writes) ... ok
+test_lost_store_ack_cleans_only_new_slot (device_agent_test.AgentTests.test_lost_store_ack_cleans_only_new_slot) ... ok
+test_nonresponsive_uart_has_a_bounded_timeout (device_agent_test.AgentTests.test_nonresponsive_uart_has_a_bounded_timeout) ... ok
+test_delete_requires_owned_attempt_and_single_slot (personal_trial_test.PersonalTrialTests.test_delete_requires_owned_attempt_and_single_slot) ... ok
+test_deletion_failure_is_reported_not_assumed_success (personal_trial_test.PersonalTrialTests.test_deletion_failure_is_reported_not_assumed_success) ... ok
+test_disagreeing_template_count_and_index_prevent_reservation (personal_trial_test.PersonalTrialTests.test_disagreeing_template_count_and_index_prevent_reservation) ... ok
+test_disconnected_progress_output_cannot_skip_cleanup (personal_trial_test.PersonalTrialTests.test_disconnected_progress_output_cannot_skip_cleanup) ... ok
+test_existing_templates_prevent_capture_and_all_writes (personal_trial_test.PersonalTrialTests.test_existing_templates_prevent_capture_and_all_writes) ... ok
+test_export_configuration_and_whole_erase_are_never_allowed (personal_trial_test.PersonalTrialTests.test_export_configuration_and_whole_erase_are_never_allowed) ... ok
+test_failed_first_capture_never_stores_or_deletes (personal_trial_test.PersonalTrialTests.test_failed_first_capture_never_stores_or_deletes) ... ok
+test_failed_verification_still_cleans_up (personal_trial_test.PersonalTrialTests.test_failed_verification_still_cleans_up) ... ok
+test_happy_path_stores_matches_then_deletes (personal_trial_test.PersonalTrialTests.test_happy_path_stores_matches_then_deletes) ... ok
+test_interruption_after_store_still_deletes (personal_trial_test.PersonalTrialTests.test_interruption_after_store_still_deletes) ... ok
+test_lost_store_ack_still_deletes_possible_commit (personal_trial_test.PersonalTrialTests.test_lost_store_ack_still_deletes_possible_commit) ... ok
+test_no_uart_response_times_out (personal_trial_test.PersonalTrialTests.test_no_uart_response_times_out) ... ok
+test_preflight_has_no_capture_or_mutating_commands (personal_trial_test.PersonalTrialTests.test_preflight_has_no_capture_or_mutating_commands) ... ok
+test_readonly_mode_refuses_capture_store_and_delete (personal_trial_test.PersonalTrialTests.test_readonly_mode_refuses_capture_store_and_delete) ... ok
+test_store_requires_reserved_slot_and_only_slot_one (personal_trial_test.PersonalTrialTests.test_store_requires_reserved_slot_and_only_slot_one) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 0.002s
+
+OK

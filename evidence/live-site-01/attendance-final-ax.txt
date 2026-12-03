@@ -1,0 +1,121 @@
+Browser tab: 1, Title: "FingerRoll · 출석체크", URL: "http://127.0.0.1:4322/".
+1 AXWebArea FingerRoll · 출석체크, URL: 127.0.0.1:4322/
+	2 container app-shell
+		3 container
+			4 link Description: F FingerRoll, Value: 127.0.0.1:4322/
+			5 text 검증 환경 · 가상 센서
+			6 button 운영 설정, ID: settings-open
+			7 button 로그아웃, ID: logout
+		8 container
+			9 heading 기록 일지, Value: 2
+				10 text 기록 일지
+			11 button 오늘, ID: today-button
+			12 date field (settable) Value: 2026-12-03, ID: find-date
+				13 container
+					14 stepper
+					15 stepper
+					16 stepper
+				17 pop up button 날짜 선택도구 표시 날짜 선택도구 표시
+			18 button Description: 선택 날짜 조회, ID: find-button
+			19 container Description: 날짜별 기록 일지, ID: journal-list
+				20 button 2026. 12. 03 · 오늘 출석 2 / 3
+					21 text 2026. 12. 03 · 오늘
+					22 text 출석 2 / 3
+			23 button 휴지통 0개 보기, ID: trash-toggle
+		24 container
+			25 text FINGERROLL ATTENDANCE
+			26 heading 출석체크, Value: 1
+				27 text 출석체크
+			28 text —
+			29 text --:--:--
+			30 text 대한민국 표준시 · 실시간
+			31 container 관리 화면
+				32 button 출석 명단, ID: attendance-tab
+				33 button 지문 관리, ID: fingerprint-tab
+			34 text 서버 연결됨 · 23:04:59 갱신 · 이 노트북에 자동 저장
+			35 text 센서를 연결해주세요
+			36 text USB로 연결한 뒤 센서 연결을 눌러주세요.
+			37 button 센서 연결, ID: connect-device
+			38 button (disabled) 출석 인식 시작, ID: start-scan
+			39 container attendance-pane
+				40 heading 2026. 12. 03 · 오늘, Value: 2, ID: journal-date
+					41 text 2026. 12. 03 · 오늘
+				42 text 현재 한국 시간으로 기록하고 있습니다.
+				43 button 이 날짜 기록 삭제, ID: delete-journal
+				44 container 출석 요약
+					45 text 출석 기록
+					46 container recorded
+						47 text 2  / 3
+					48 text 정상 출석·면제
+					49 text 1
+					50 text 지각 여부 확인
+					51 text 1
+					52 text 미확인
+					53 text 1
+				54 container
+					55 heading 출석 명단, Value: 2
+						56 text 출석 명단
+					57 text 미확인 1명 · 사유 확인 후 출석 대기 0명
+					58 table
+						59 row
+							60 cell
+								61 text 학생
+							62 cell
+								63 text 현재 상태
+							64 cell
+								65 text 첫 출석
+							66 cell
+								67 text 사유 확인
+							68 cell
+								69 text 관리
+						70 container roster
+							71 row
+								72 cell
+									73 text 검증용 정상 출석
+									74 text QA001
+								75 cell
+									76 text 정상 출석
+								77 cell
+									78 text 18:24:00
+								79 cell
+									80 text 확인 없음
+								81 cell
+									82 button 수기 출석
+									83 button 사유 확인
+									84 button 이력
+							85 row
+								86 cell
+									87 text 검증용 지각 검토
+									88 text QA002
+								89 cell
+									90 text 지각 여부 확인
+								91 cell
+									92 text 18:26:00
+								93 cell
+									94 text 확인 없음
+								95 cell
+									96 button 수기 출석
+									97 button 사유 확인
+									98 button 이력
+							99 row
+								100 cell
+									101 text 검증용 미확인
+									102 text QA003
+								103 cell
+									104 text 미확인
+								105 cell
+									106 text —
+								107 cell
+									108 text 확인 없음
+								109 cell
+									110 button 수기 출석
+									111 button 사유 확인
+									112 button 이력
+					113 text 하루 한 번의 최초 출석을 보존합니다. 기록이 없으면 미확인이며, 자동 결석 처리하지 않습니다.
+				114 container
+					115 heading 확인 이력, Value: 2
+						116 text 확인 이력
+					117 text 학생의 ‘이력’을 눌러 확인해주세요.
+			118 text 이 노트북에 자동 저장 · 실제 한국 시간 사용 · 알림 자동 전송 없음
+
+The focused UI element is 1 AXWebArea FingerRoll · 출석체크, URL: 127.0.0.1:4322/

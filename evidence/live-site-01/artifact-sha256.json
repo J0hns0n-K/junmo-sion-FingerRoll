@@ -1,0 +1,114 @@
+[
+  {
+    "path": "src/live-server.mjs",
+    "sha256": "0d56ffffa753042b3aef031d23c41a59bd55035e40b54395567c30e44bc46965"
+  },
+  {
+    "path": "src/live-store.mjs",
+    "sha256": "92bf96fcad931bdc1ed4d311f760bf61b8b39064e8e910dddbf64eaa3b275cf7"
+  },
+  {
+    "path": "src/serial-device.mjs",
+    "sha256": "e720293c25a366a22ee42ee03b6330f652075b0e13dd9c68e15b99d95a6b98de"
+  },
+  {
+    "path": "src/device-manager.mjs",
+    "sha256": "a4b14fb214c4b73e054adfbc86baabe1800c2de0a1f4bd4ac1dcfbe45bac5c22"
+  },
+  {
+    "path": "src/daily-attendance.mjs",
+    "sha256": "5bb85541ad3e15c3aef0c64f872f9514970759d952119ca67a49296ca6800dc4"
+  },
+  {
+    "path": "src/roster.mjs",
+    "sha256": "be454dc162e7bb6b4d8f319d30474a88e38783da410ac816c0fc8af96560b75a"
+  },
+  {
+    "path": "src/attendance-rules.mjs",
+    "sha256": "3d2e66f3be050b511ccea3db9713b914e9c4f425241d3bacd63caafb4969cab2"
+  },
+  {
+    "path": "src/timestamp.mjs",
+    "sha256": "06ab372ee671f887719bce2bf72a8e84466286ff8c969d1b7ae1107a4eb109c4"
+  },
+  {
+    "path": "firmware/device_agent.py",
+    "sha256": "cad84bb01ed32afc905aedcb69369288f685854e8f4fba3cf4633b096d3fdfa6"
+  },
+  {
+    "path": "firmware/pico_sensor_probe.py",
+    "sha256": "0f460c543df11b8085ea5fa8656a5411764429410ccc35e03f3cf95a1260a3c1"
+  },
+  {
+    "path": "scripts/device-bridge.ps1",
+    "sha256": "05a321c9a6f0372897a373e9a636ab86e9fe14e27fdd712a1dec92a976577f31"
+  },
+  {
+    "path": "scripts/check-site-device.mjs",
+    "sha256": "31788799f7976e98562483f15756c4c61b5eff63c48c0499995703cc35987178"
+  },
+  {
+    "path": "scripts/start-fingerroll.mjs",
+    "sha256": "c59c6b49c659765deda2f5d3d0793aec3912a713517aec7167536e5187eb7498"
+  },
+  {
+    "path": "scripts/live-ui-verification.mjs",
+    "sha256": "fe3e24b0902ee5d00fd608e65324389044b8e5bed482b1a6d39e4dd2dc63e105"
+  },
+  {
+    "path": "web-live/index.html",
+    "sha256": "b898e24d4660caa4d2c44b708f18d41b0d4122b093f34b20a630efc0b2fc295c"
+  },
+  {
+    "path": "web-live/style.css",
+    "sha256": "e8f06cdd00e0a8f1d7f2e656e93d1ceeca4eb18e004a6a974c3bc6070d128724"
+  },
+  {
+    "path": "web-live/app.js",
+    "sha256": "d7fc4dd95bac9c18f54666a38aa626be52a75b6c5552fbd436ee98e5926a60ec"
+  },
+  {
+    "path": "test/live-server.test.mjs",
+    "sha256": "e46f8e9955f32502c64ec370df6e95f8ae2595b713a758d7146c758053431077"
+  },
+  {
+    "path": "test/device_agent_test.py",
+    "sha256": "3cb1c2ccb68bdbd6399a0a8fdad846e110f2dd43fbf6d31a3d6693512d174837"
+  },
+  {
+    "path": "docs/LIVE_SITE.md",
+    "sha256": "d3cb493e6d3da199b38c4418a75841c029b4d94b0c5d06aecf57d98a51f3e26b"
+  },
+  {
+    "path": "evidence/live-site-01/result.json",
+    "sha256": "8e91625ad8eefd7a6c21714988caccc6392d0e99250493809bdfc316861aaaf7"
+  },
+  {
+    "path": "evidence/live-site-01/software-183.tap",
+    "sha256": "266299f916c875b580924c517163fb2690863258e76250360507682d68721018"
+  },
+  {
+    "path": "evidence/live-site-01/software-stderr.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "evidence/live-site-01/python-27.txt",
+    "sha256": "36f43c5d05a2490c5981e34bd652b7be5fd301e5c1e2904432c40a771f127077"
+  },
+  {
+    "path": "evidence/live-site-01/initial-failed-tests.tap",
+    "sha256": "8867b2bbf40740bf73b28d2d76c9b52825d92385f5191fe9b3f6cf991e528369"
+  },
+  {
+    "path": "evidence/live-site-01/initial-test-source.txt",
+    "sha256": "1a6e34689d98e98512bb3ce92e425cd29ff5df0f71819c09e64796f8fcb16a91"
+  },
+  {
+    "path": "evidence/live-site-01/attendance-final.jpg",
+    "sha256": "6a7c2e5b0e5cb99739eee2a7e96051291136ee8cc7f5b542f06006d37428d529"
+  },
+  {
+    "path": "evidence/live-site-01/attendance-final-ax.txt",
+    "sha256": "141ccc3f87e5dd1218f16d378c77586487a18c7568af66bd53359ffc700c1642"
+  }
+]

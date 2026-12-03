@@ -1,0 +1,156 @@
+// AI-authored real-clock local application store. All runtime data stays in local/.
+import { DatabaseSync } from 'node:sqlite';
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { openAttendanceStore } from './daily-attendance.mjs';
+import { koreanContext, validateDate, validateStudentId } from './attendance-rules.mjs';
+
+const fail = (message, code = 'INVALID_INPUT', status = 400) => { throw Object.assign(new Error(message), { code, status }); };
+export function openLiveStore(path, now = Date.now) {
+    const attendance = openAttendanceStore(path, { allowLaterReviews: true });
+    const db = new DatabaseSync(path);
+    db.exec(`PRAGMA busy_timeout=5000; PRAGMA secure_delete=ON;
+      CREATE TABLE IF NOT EXISTS live_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL) STRICT;
+      CREATE TABLE IF NOT EXISTS people(id TEXT PRIMARY KEY,label TEXT NOT NULL,active INTEGER NOT NULL,created_at TEXT NOT NULL) STRICT;
+      CREATE TABLE IF NOT EXISTS journals(day TEXT PRIMARY KEY,state TEXT NOT NULL DEFAULT 'active',revision INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL) STRICT;
+      CREATE TABLE IF NOT EXISTS journal_members(day TEXT NOT NULL,student_id TEXT NOT NULL,label TEXT NOT NULL,PRIMARY KEY(day,student_id)) STRICT;
+      CREATE TABLE IF NOT EXISTS fingerprints(student_id TEXT PRIMARY KEY,device_key TEXT NOT NULL,slot INTEGER NOT NULL,state TEXT NOT NULL,created_at TEXT NOT NULL,expires_at TEXT NOT NULL,UNIQUE(device_key,slot)) STRICT;
+      CREATE TABLE IF NOT EXISTS operations(id INTEGER PRIMARY KEY,at TEXT NOT NULL,actor TEXT NOT NULL,kind TEXT NOT NULL,day TEXT,student_id TEXT,detail TEXT) STRICT;`);
+    const timestamp = () => new Date(now()).toISOString();
+    const today = () => koreanContext(now()).attendanceDate;
+    const getSetting = key => { const row = db.prepare('SELECT value FROM live_settings WHERE key=?').get(key); return row ? JSON.parse(row.value) : null; };
+    const setSetting = (key, value) => db.prepare('INSERT INTO live_settings VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key, JSON.stringify(value));
+    const audit = (actor, kind, day = null, studentId = null, detail = null) => db.prepare('INSERT INTO operations(at,actor,kind,day,student_id,detail) VALUES(?,?,?,?,?,?)').run(timestamp(), actor, kind, day, studentId, detail);
+    const transaction = work => { db.exec('BEGIN IMMEDIATE'); try { const result = work(); db.exec('COMMIT'); return result; } catch (e) { db.exec('ROLLBACK'); throw e; } };
+    const people = () => db.prepare('SELECT id,label,active,created_at AS createdAt FROM people ORDER BY id').all();
+    const journal = day => db.prepare('SELECT day,state,revision,updated_at AS updatedAt FROM journals WHERE day=?').get(day);
+    const touch = day => db.prepare('UPDATE journals SET revision=revision+1,updated_at=? WHERE day=?').run(timestamp(), day);
+    function ensureToday() {
+        const day = today();
+        if (!journal(day)) transaction(() => {
+            db.prepare('INSERT INTO journals(day,updated_at) VALUES(?,?)').run(day, timestamp());
+            db.prepare('INSERT INTO journal_members SELECT ?,id,label FROM people WHERE active=1').run(day);
+        });
+        return day;
+    }
+    function requireActive(day) {
+        validateDate(day);
+        const row = journal(day);
+        if (!row) fail('저장된 기록 일지가 없습니다.', 'NO_JOURNAL', 404);
+        if (row.state !== 'active') fail('삭제된 날짜입니다. 휴지통에서 복원한 뒤 다시 처리해주세요.', 'JOURNAL_DELETED', 409);
+        return row;
+    }
+    function requirePerson(id) {
+        validateStudentId(id);
+        const row = db.prepare('SELECT * FROM people WHERE id=? AND active=1').get(id);
+        if (!row) fail('사용 중인 학생 ID를 확인해주세요.');
+        return row;
+    }
+    function savePolicy(input, actor) {
+        if (!input || typeof input.responsibleRole !== 'string' || input.responsibleRole.trim().length < 2 || input.responsibleRole.length > 60 ||
+            !Number.isInteger(input.retentionDays) || input.retentionDays < 1 || input.retentionDays > 365 ||
+            !['approvalConfirmed', 'separateConsent', 'alternativeAttendance', 'restrictedAccess', 'deletionProcedure'].every(key => input[key] === true)) {
+            fail('담당 역할, 보유기간과 운영 준비 항목을 모두 확인해주세요.');
+        }
+        const policy = { responsibleRole: input.responsibleRole.trim(), retentionDays: input.retentionDays,
+            approvalConfirmed: true, separateConsent: true, alternativeAttendance: true, restrictedAccess: true,
+            deletionProcedure: true, confirmedAt: timestamp(), confirmedBy: actor };
+        transaction(() => { setSetting('policy', policy); audit(actor, 'policy_confirmed'); });
+        return policy;
+    }
+    function requirePolicy() { const policy = getSetting('policy'); if (!policy) fail('운영 설정에서 승인·동의·대체 출석·보관 조건을 먼저 확인해주세요.', 'POLICY_REQUIRED', 409); return policy; }
+    return {
+        timestamp, today, ensureToday, people, journal, getSetting, savePolicy, requirePolicy, requirePerson,
+        hasAdmin: () => !!getSetting('admin'),
+        setupAdmin(password) {
+            if (getSetting('admin')) fail('관리자가 이미 설정되어 있습니다.', 'SETUP_COMPLETE', 409);
+            if (typeof password !== 'string' || password.length < 12 || password.length > 128) fail('관리자 비밀번호는 12~128자로 설정해주세요.');
+            const salt = randomBytes(16).toString('hex');
+            setSetting('admin', { salt, hash: scryptSync(password, salt, 64).toString('hex') });
+        },
+        checkPassword(password) {
+            const admin = getSetting('admin');
+            if (!admin || typeof password !== 'string' || password.length > 128) return false;
+            return timingSafeEqual(scryptSync(password, admin.salt, 64), Buffer.from(admin.hash, 'hex'));
+        },
+        addPerson(id, label, actor) {
+            requirePolicy(); validateStudentId(id);
+            if (typeof label !== 'string' || label.trim().length < 1 || label.length > 40 || /[\x00-\x1f]/.test(label)) fail('표시 이름은 1~40자로 입력해주세요.');
+            const day = ensureToday(); requireActive(day);
+            transaction(() => {
+                if (db.prepare('SELECT 1 FROM people WHERE id=?').get(id)) fail('이미 사용한 ID입니다. 다른 ID를 입력해주세요.');
+                db.prepare('INSERT INTO people VALUES(?,?,1,?)').run(id, label.trim(), timestamp());
+                db.prepare('INSERT INTO journal_members VALUES(?,?,?)').run(day, id, label.trim());
+                touch(day); audit(actor, 'person_added', day, id);
+            });
+        },
+        deactivate(id, actor) {
+            requirePerson(id);
+            if (db.prepare('SELECT 1 FROM fingerprints WHERE student_id=?').get(id)) fail('센서의 지문을 먼저 삭제해주세요.', 'FINGERPRINT_EXISTS', 409);
+            transaction(() => { db.prepare('UPDATE people SET active=0 WHERE id=?').run(id); audit(actor, 'person_deactivated', null, id); });
+        },
+        listJournals(state = 'active') {
+            ensureToday();
+            return db.prepare(`SELECT j.day,j.state,j.revision,j.updated_at AS updatedAt,
+                (SELECT count(*) FROM daily_attendance d WHERE d.attendance_date=j.day) AS recorded,
+                (SELECT count(*) FROM journal_members m WHERE m.day=j.day) AS expected
+                FROM journals j WHERE j.state=? ORDER BY day DESC`).all(state);
+        },
+        summary(day = ensureToday()) {
+            requireActive(day);
+            const members = db.prepare('SELECT student_id AS studentId,label FROM journal_members WHERE day=? ORDER BY student_id').all(day);
+            const current = timestamp();
+            const asOf = day === today() ? current : new Date(Date.parse(day + 'T23:59:59.999+09:00')).toISOString();
+            const snapshot = attendance.getRosterSummary({ attendanceDate: day, expectedStudentIds: members.map(p => p.studentId), asOf }, { reviewAsOf: current });
+            const labels = new Map(members.map(p => [p.studentId, p.label]));
+            return { ...snapshot, rows: snapshot.rows.map(row => ({ ...row, label: labels.get(row.studentId) })), revision: journal(day).revision };
+        },
+        checkIn(id, actor, source = 'fingerprint') {
+            requirePolicy(); requirePerson(id);
+            const day = ensureToday(); requireActive(day);
+            if (!db.prepare('SELECT 1 FROM journal_members WHERE day=? AND student_id=?').get(day, id)) fail('오늘 명단에 없는 학생입니다.');
+            const result = attendance.recordCheckIn({ studentId: id, recognizedAt: timestamp() });
+            if (result.created) { touch(day); audit(actor, 'check_in', day, id, source); }
+            return result;
+        },
+        review(input, actor) {
+            requireActive(input.attendanceDate);
+            if (!db.prepare('SELECT 1 FROM journal_members WHERE day=? AND student_id=?').get(input.attendanceDate, input.studentId)) fail('해당 날짜 명단의 학생이 아닙니다.');
+            const result = attendance.recordReview({ ...input, reviewerId: actor, reviewedAt: timestamp() });
+            touch(input.attendanceDate); audit(actor, 'review', input.attendanceDate, input.studentId, input.action); return result;
+        },
+        history: input => attendance.listReviewHistory(input),
+        changeJournal(day, action, revision, actor) {
+            validateDate(day);
+            return transaction(() => {
+                const row = journal(day);
+                if (!row || row.revision !== revision) fail('일지가 바뀌었습니다. 최신 내용을 다시 확인해주세요.', 'STALE_JOURNAL', 409);
+                if (action === 'trash' && row.state === 'active') db.prepare("UPDATE journals SET state='trash' WHERE day=?").run(day);
+                else if (action === 'restore' && row.state === 'trash') db.prepare("UPDATE journals SET state='active' WHERE day=?").run(day);
+                else if (action === 'purge' && row.state === 'trash') {
+                    db.prepare('DELETE FROM daily_attendance WHERE attendance_date=?').run(day);
+                    db.prepare('DELETE FROM reason_reviews WHERE attendance_date=?').run(day);
+                    db.prepare('DELETE FROM journal_members WHERE day=?').run(day);
+                    db.prepare("UPDATE journals SET state='purged' WHERE day=?").run(day);
+                    // Remove identifying audit details for this date; retain only deletion metadata.
+                    db.prepare('DELETE FROM operations WHERE day=?').run(day);
+                } else fail('현재 일지 상태에서는 처리할 수 없습니다.');
+                touch(day); audit(actor, 'journal_' + action, day);
+            });
+        },
+        mappings: () => db.prepare('SELECT student_id AS studentId,device_key AS deviceKey,slot,state,created_at AS createdAt,expires_at AS expiresAt FROM fingerprints ORDER BY student_id').all(),
+        reserveFingerprint(id, deviceKey, slot, actor) {
+            const policy = requirePolicy(); requirePerson(id);
+            if (!Number.isSafeInteger(slot) || slot < 1 || slot > 2047) fail('등록 위치가 올바르지 않습니다.');
+            if (db.prepare('SELECT 1 FROM fingerprints WHERE student_id=? OR (device_key=? AND slot=?)').get(id, deviceKey, slot)) fail('등록 또는 정리 중인 지문이 있습니다.', 'FINGERPRINT_EXISTS', 409);
+            const expires = new Date(now() + policy.retentionDays * 86400000).toISOString();
+            db.prepare("INSERT INTO fingerprints VALUES(?,?,?,'enrolling',?,?)").run(id, deviceKey, slot, timestamp(), expires);
+            audit(actor, 'fingerprint_reserved', null, id);
+        },
+        setFingerprintState(id, state, actor) {
+            if (!['active', 'enrolling', 'delete_pending', 'reconcile'].includes(state)) fail('잘못된 지문 상태입니다.');
+            db.prepare('UPDATE fingerprints SET state=? WHERE student_id=?').run(state, id); audit(actor, 'fingerprint_' + state, null, id);
+        },
+        removeMapping(id, actor) { db.prepare('DELETE FROM fingerprints WHERE student_id=?').run(id); audit(actor, 'fingerprint_removed', null, id); },
+        close() { attendance.close(); db.close(); },
+    };
+}

@@ -6,7 +6,7 @@ const actions = new Set(['confirm_reason', 'waive_lateness', 'clear_reason']);
 const reasons = new Set(['reported_reason', 'outing', 'outing_return']);
 const reviewKeys = new Set(['attendanceDate', 'studentId', 'reviewerId', 'reviewedAt', 'action', 'reasonCode', 'expectedReviewId']);
 
-export function validateReview(input) {
+export function validateReview(input, { allowLaterReviews = false } = {}) {
     if (!input || typeof input !== 'object' || Array.isArray(input)
         || Object.keys(input).some(key => !reviewKeys.has(key))) {
         throw new Error('허용된 최소 사유 확인 항목만 전달해주세요.');
@@ -16,7 +16,8 @@ export function validateReview(input) {
     validateStudentId(studentId);
     validateStudentId(reviewerId, '확인자 ID');
     const milliseconds = parseTimestamp(reviewedAt, '확인 시각');
-    if (koreanContext(milliseconds).attendanceDate !== attendanceDate) throw new Error('확인 시각의 한국 날짜가 일치하지 않습니다.');
+    const reviewDay = koreanContext(milliseconds).attendanceDate;
+    if (allowLaterReviews ? reviewDay < attendanceDate : reviewDay !== attendanceDate) throw new Error('확인 시각의 한국 날짜가 일치하지 않습니다.');
     if (!actions.has(action)) throw new Error('사유 확인 작업이 올바르지 않습니다.');
     if (!Number.isSafeInteger(expectedReviewId) || expectedReviewId < 0) throw new Error('현재 확인 이력 번호가 필요합니다.');
     if ((action === 'confirm_reason' && !reasons.has(reasonCode))
@@ -64,7 +65,7 @@ export function projectRoster(request, records, events) {
         .map(record => [record.studentId, record]));
     const eventsByStudent = new Map();
     for (const event of events) {
-        if (Date.parse(event.reviewedAtUtc) > request.milliseconds) continue;
+        if (Date.parse(event.reviewedAtUtc) > (request.reviewAsOfMilliseconds ?? request.milliseconds)) continue;
         if (!eventsByStudent.has(event.studentId)) eventsByStudent.set(event.studentId, []);
         eventsByStudent.get(event.studentId).push(event);
     }
