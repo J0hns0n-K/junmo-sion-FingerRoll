@@ -1,0 +1,76 @@
+{
+  "id": "synthetic-input-01",
+  "operator": "AI assistant",
+  "recordedAtUtc": "2026-12-03T11:48:25.8388349Z",
+  "baseRevision": "fae8215ee17931cf2227022090ff27f95eb34222",
+  "syntheticOnly": true,
+  "execution": {
+    "operator": "AI assistant",
+    "startedAtUtc": "2026-12-03T11:45:46.7865117Z",
+    "completedAtUtc": "2026-12-03T11:45:48.7341328Z",
+    "exitCode": 0,
+    "command": "node --test --test-reporter=tap practice/task-001a.test.mjs practice/task-001a.validation.test.mjs test/daily-attendance.test.mjs test/roster.test.mjs test/demo-server.test.mjs test/persistent-demo.test.mjs test/notification-preview.test.mjs test/synthetic-scan-client.test.mjs",
+    "runtime": "v24.22.3"
+  },
+  "tests": {
+    "total": 161,
+    "newTests": 9,
+    "focusedRunOverlapsFullRun": true,
+    "priorTests": 152,
+    "failed": 0,
+    "passed": 161,
+    "focusedRunCount": 9
+  },
+  "inputs": {
+    "freshSavedSession": true,
+    "previousSavedSessionsPreserved": true,
+    "previewScenarioCommand": "node evidence/synthetic-input-01/browser-server.mjs",
+    "advanceSeconds": 120,
+    "scanOrder": [
+      "S001",
+      "S001 repeated after advance",
+      "S002"
+    ],
+    "serverClock": "Synthetic 2026-11-18 18:24 start, Asia/Seoul",
+    "studentIds": [
+      "S001",
+      "S002",
+      "S003",
+      "S004"
+    ],
+    "previewPort": 4319
+  },
+  "scenario": {
+    "lateStatus": "review_required",
+    "startedAtUtc": "2026-12-03T11:45:49.793Z",
+    "firstRecordPreserved": true,
+    "firstCreated": true,
+    "recorded": 2,
+    "completedAtUtc": "2026-12-03T11:45:50.031Z",
+    "repeatCreated": false,
+    "unconfirmed": 2
+  },
+  "browser": {
+    "screenshot": "roster-result.jpg",
+    "operator": "AI assistant via browser UI",
+    "observed": [
+      "S001 present, first time 18:24:00",
+      "S002 review required, first time 18:26:00",
+      "S003 and S004 unconfirmed",
+      "Visible synthetic-data label and clock"
+    ],
+    "userActionsNotClaimedAsVerifiedContribution": true,
+    "livePageLeftOpen": true,
+    "accessibilitySnapshot": "roster-ax.txt",
+    "url": "http://127.0.0.1:4319/",
+    "textNormalization": "Trailing spaces removed from public AX snapshot; original retained under ignored local/"
+  },
+  "limitations": [
+    "Laptop fixture input only; no Pico USB event or sensor identity received",
+    "Actual date is 2026-12-03; attendance times are the fixed synthetic day, not actual check-ins",
+    "No biometric images/templates, real roster, identity mapping or school deployment",
+    "Existing preview only; no outbound notification",
+    "All implementation and execution by AI; personal Git account does not establish student authorship",
+    "HTTP loopback and synthetic marker are not production user/device authentication"
+  ]
+}

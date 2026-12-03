@@ -1,0 +1,138 @@
+Browser tab: 1, Title: "FingerRoll · 오늘의 출석", URL: "http://127.0.0.1:4319/".
+0 AXWebArea FingerRoll · 오늘의 출석, URL: 127.0.0.1:4319/
+	1 container
+		2 link Description: F FingerRoll, Value: 127.0.0.1:4319/
+		3 text 가상 데이터 · 노트북 데모
+	4 container
+		5 text EVENING STUDY / 01
+		6 heading 오늘의 출석, Value: 1
+			7 text 오늘의 출석
+		8 text 하루 한 번, 첫 출석을 그대로. 사유는 따로 확인해요.
+		9 text 2026. 11. 18
+		123 text 18:27:00
+		11 text 한국 시간 · 가상 시계
+		12 container 가상 시계 조작
+			13 text 센서 없이 먼저 연습해보세요
+			124 text 가상 출석·사유·시계는 이 노트북에 자동 저장됩니다. 다시 켜도 이어서 확인할 수 있어요.
+			15 button 시계 1분 앞으로, ID: advance
+		125 text ● 노트북 데모 연결됨 · 18:27:00 갱신
+		17 container 출석 요약
+			18 text 출석 기록
+			19 container recorded
+				126 text 2  / 4
+			21 text 사유 확인만 한 학생은 제외
+			22 text 정상·면제
+			127 text 1
+			24 text 원래 인식 시각은 보존
+			25 text 지각 여부 확인
+			128 text 1
+			27 text 18:25 이후, 확정 전 검토
+			28 text 미확인
+			129 text 2
+			30 text 18:25부터 바로 확인
+		31 heading 1교시 출석 명단, Value: 2
+			32 text 1교시 출석 명단
+		130 text 미확인 2명 · 사유 확인 후 출석 대기 0명. 상황을 직접 확인해주세요.
+		34 table
+			35 row
+				36 cell
+					37 text 가상 학생
+				38 cell
+					39 text 현재 상태
+				40 cell
+					41 text 첫 출석
+				42 cell
+					43 text 사유 확인
+				44 cell
+					45 text 작업
+			46 container roster
+				131 row
+					132 cell
+						133 text S001
+					134 cell
+						135 text 정상 출석
+					136 cell
+						137 text 18:24:00
+					138 cell
+						139 text 확인 없음
+					140 cell
+						141 button 가상 출석
+						142 button 사유 확인
+						143 button 이력
+				144 row
+					145 cell
+						146 text S002
+					147 cell
+						148 text 지각 여부 확인
+					149 cell
+						150 text 18:26:00
+					151 cell
+						152 text 확인 없음
+					153 cell
+						154 button 가상 출석
+						155 button 사유 확인
+						156 button 이력
+				157 row
+					158 cell
+						159 text S003
+					160 cell
+						161 text 미확인
+					162 cell
+						163 text —
+					164 cell
+						165 text 확인 없음
+					166 cell
+						167 button 가상 출석
+						168 button 사유 확인
+						169 button 이력
+				170 row
+					171 cell
+						172 text S004
+					173 cell
+						174 text 미확인
+					175 cell
+						176 text —
+					177 cell
+						178 text 확인 없음
+					179 cell
+						180 button 가상 출석
+						181 button 사유 확인
+						182 button 이력
+		99 text 출석은 자정부터 언제든 받습니다. 2·3교시에는 별도로 출석을 요구하지 않습니다.
+		100 container 알림 미리보기
+			101 heading 알림 미리보기, Value: 2, ID: notification-title
+				102 text 알림 미리보기
+			103 text 사생회에 알리기 전, 미확인 학생의 상황을 먼저 확인하세요.
+			104 button (expanded) 미리보기 닫기, ID: preview-open, Secondary Actions: Collapse
+			183 container preview-output
+				184 text 상황 확인 후보 2명입니다. 결석 통보가 아닙니다.
+				185 text 문안 제외: 출석 기록 2명 · 사유 확인 후 출석 대기 0명
+				186 text [가상 데모 · 2026-11-18 야자 1교시 출석 확인]
+상황 확인이 필요한 가상 학생: S003, S004
+현재 출석 기록과 확인된 사유가 없어 학생이나 사감 선생님을 통한 상황 확인이 필요합니다.
+결석 확정이 아닙니다. 누락된 출석·사유와 인식 장애 여부를 먼저 확인해주세요.
+검토용 미리보기이며 전송하지 않았습니다.
+				187 text 2026-11-18 18:27:00 기준 · 가상 시계 · 명단과 함께 갱신
+				188 container
+					189 text 검토 전용 · 수신자 미지정 · 실제 전송 기능 없음
+					190 text 사유가 확인된 학생의 상세 내용과 출석한 학생의 명단은 문안에 넣지 않습니다.
+		105 heading 이렇게 확인해요, Value: 2
+			106 text 이렇게 확인해요
+		107 content list
+			108 container
+				109 AXListMarker 1.
+				110 text 가상 출석 으로 인식을 흉내 내보세요. 다시 눌러도 첫 시각을 유지해요.
+			111 container
+				112 AXListMarker 2.
+				113 text 따로 전달받은 사유나 외출 복귀를  사유 확인 에 남기세요.
+			114 container
+				115 AXListMarker 3.
+				116 text 늦은 출석의 사유를 확인한 뒤  지각 면제 를 결정하세요.
+		117 text 기록이 없으면 미확인입니다. 학생이나 사감 선생님을 통해 상황을 확인하세요.
+		118 heading 확인 이력, Value: 2
+			119 text 확인 이력
+		120 text 학생의 ‘이력’을 누르면 사유 변경을 볼 수 있어요.
+		121 text 합성 학생 4명만 사용 · 실제 지문·학생 정보·알림 전송 없음
+		122 text 학교 운영용 로그인과 권한은 아직 준비되지 않았습니다. 이 화면에 실제 정보를 입력하지 마세요.
+
+The focused UI element is 104 button (expanded) 미리보기 닫기, ID: preview-open, Secondary Actions: Collapse

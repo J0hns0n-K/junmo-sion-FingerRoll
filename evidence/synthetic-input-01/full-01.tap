@@ -1,0 +1,976 @@
+TAP version 13
+# Subtest: 18시 20분은 사유 확인 대상이 아니다 - 안내 연습
+ok 1 - 18시 20분은 사유 확인 대상이 아니다 - 안내 연습
+  ---
+  duration_ms: 1.0965
+  type: 'test'
+  ...
+# Subtest: 18시 26분은 사유 확인이 필요하다
+ok 2 - 18시 26분은 사유 확인이 필요하다
+  ---
+  duration_ms: 0.1345
+  type: 'test'
+  ...
+# Subtest: 18시 25분 정각은 사유 확인 대상이 아니다
+ok 3 - 18시 25분 정각은 사유 확인 대상이 아니다
+  ---
+  duration_ms: 1.792
+  type: 'test'
+  ...
+# Subtest: UTC 표기로 같은 순간
+ok 4 - UTC 표기로 같은 순간
+  ---
+  duration_ms: 2.3586
+  type: 'test'
+  ...
+# Subtest: 다른 오프셋으로 같은 순간
+ok 5 - 다른 오프셋으로 같은 순간
+  ---
+  duration_ms: 0.1175
+  type: 'test'
+  ...
+# Subtest: 표기 날짜가 달라도 실제로 1분 후
+ok 6 - 표기 날짜가 달라도 실제로 1분 후
+  ---
+  duration_ms: 0.0632
+  type: 'test'
+  ...
+# Subtest: 정각 직전 밀리초
+ok 7 - 정각 직전 밀리초
+  ---
+  duration_ms: 0.0583
+  type: 'test'
+  ...
+# Subtest: 정각 직후 밀리초
+ok 8 - 정각 직후 밀리초
+  ---
+  duration_ms: 0.0911
+  type: 'test'
+  ...
+# Subtest: 소수초 한 자리
+ok 9 - 소수초 한 자리
+  ---
+  duration_ms: 0.0791
+  type: 'test'
+  ...
+# Subtest: 소수초 두 자리
+ok 10 - 소수초 두 자리
+  ---
+  duration_ms: 0.0518
+  type: 'test'
+  ...
+# Subtest: 윤년 2월 29일
+ok 11 - 윤년 2월 29일
+  ---
+  duration_ms: 0.0557
+  type: 'test'
+  ...
+# Subtest: 400년 윤년
+ok 12 - 400년 윤년
+  ---
+  duration_ms: 0.068
+  type: 'test'
+  ...
+# Subtest: 연도 0000
+ok 13 - 연도 0000
+  ---
+  duration_ms: 0.1026
+  type: 'test'
+  ...
+# Subtest: 이른 새벽도 허용
+ok 14 - 이른 새벽도 허용
+  ---
+  duration_ms: 0.0566
+  type: 'test'
+  ...
+# Subtest: 늦은 밤도 허용
+ok 15 - 늦은 밤도 허용
+  ---
+  duration_ms: 0.0441
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 숫자
+ok 16 - 인식 시각 거부: 숫자
+  ---
+  duration_ms: 0.3403
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 숫자
+ok 17 - 시작 시각 거부: 숫자
+  ---
+  duration_ms: 0.1221
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 불리언
+ok 18 - 인식 시각 거부: 불리언
+  ---
+  duration_ms: 0.058
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 불리언
+ok 19 - 시작 시각 거부: 불리언
+  ---
+  duration_ms: 0.0386
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 배열
+ok 20 - 인식 시각 거부: 배열
+  ---
+  duration_ms: 0.0258
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 배열
+ok 21 - 시작 시각 거부: 배열
+  ---
+  duration_ms: 0.0298
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 객체
+ok 22 - 인식 시각 거부: 객체
+  ---
+  duration_ms: 0.0202
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 객체
+ok 23 - 시작 시각 거부: 객체
+  ---
+  duration_ms: 0.0221
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: Date 객체
+ok 24 - 인식 시각 거부: Date 객체
+  ---
+  duration_ms: 0.0315
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: Date 객체
+ok 25 - 시작 시각 거부: Date 객체
+  ---
+  duration_ms: 0.028
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: null
+ok 26 - 인식 시각 거부: null
+  ---
+  duration_ms: 0.027
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: null
+ok 27 - 시작 시각 거부: null
+  ---
+  duration_ms: 0.0207
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: undefined
+ok 28 - 인식 시각 거부: undefined
+  ---
+  duration_ms: 0.0201
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: undefined
+ok 29 - 시작 시각 거부: undefined
+  ---
+  duration_ms: 0.0193
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 빈 문자열
+ok 30 - 인식 시각 거부: 빈 문자열
+  ---
+  duration_ms: 0.0421
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 빈 문자열
+ok 31 - 시작 시각 거부: 빈 문자열
+  ---
+  duration_ms: 0.0257
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 공백
+ok 32 - 인식 시각 거부: 공백
+  ---
+  duration_ms: 0.03
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 공백
+ok 33 - 시작 시각 거부: 공백
+  ---
+  duration_ms: 0.0219
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 날짜만 있음
+ok 34 - 인식 시각 거부: 날짜만 있음
+  ---
+  duration_ms: 0.0342
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 날짜만 있음
+ok 35 - 시작 시각 거부: 날짜만 있음
+  ---
+  duration_ms: 0.0244
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 시간대 누락
+ok 36 - 인식 시각 거부: 시간대 누락
+  ---
+  duration_ms: 0.0206
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 시간대 누락
+ok 37 - 시작 시각 거부: 시간대 누락
+  ---
+  duration_ms: 0.0238
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 초 누락
+ok 38 - 인식 시각 거부: 초 누락
+  ---
+  duration_ms: 0.0204
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 초 누락
+ok 39 - 시작 시각 거부: 초 누락
+  ---
+  duration_ms: 0.0328
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 다른 날짜 형식
+ok 40 - 인식 시각 거부: 다른 날짜 형식
+  ---
+  duration_ms: 0.0242
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 다른 날짜 형식
+ok 41 - 시작 시각 거부: 다른 날짜 형식
+  ---
+  duration_ms: 0.0288
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 달력에 없는 2월 29일
+ok 42 - 인식 시각 거부: 달력에 없는 2월 29일
+  ---
+  duration_ms: 0.0239
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 달력에 없는 2월 29일
+ok 43 - 시작 시각 거부: 달력에 없는 2월 29일
+  ---
+  duration_ms: 0.0563
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 윤년이 아닌 1900년
+ok 44 - 인식 시각 거부: 윤년이 아닌 1900년
+  ---
+  duration_ms: 0.0274
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 윤년이 아닌 1900년
+ok 45 - 시작 시각 거부: 윤년이 아닌 1900년
+  ---
+  duration_ms: 0.0587
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 4월 31일
+ok 46 - 인식 시각 거부: 4월 31일
+  ---
+  duration_ms: 0.0272
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 4월 31일
+ok 47 - 시작 시각 거부: 4월 31일
+  ---
+  duration_ms: 0.0357
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 0일
+ok 48 - 인식 시각 거부: 0일
+  ---
+  duration_ms: 0.0576
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 0일
+ok 49 - 시작 시각 거부: 0일
+  ---
+  duration_ms: 0.0371
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 13월
+ok 50 - 인식 시각 거부: 13월
+  ---
+  duration_ms: 0.0254
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 13월
+ok 51 - 시작 시각 거부: 13월
+  ---
+  duration_ms: 0.0269
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 24시
+ok 52 - 인식 시각 거부: 24시
+  ---
+  duration_ms: 0.0253
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 24시
+ok 53 - 시작 시각 거부: 24시
+  ---
+  duration_ms: 0.0684
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 60분
+ok 54 - 인식 시각 거부: 60분
+  ---
+  duration_ms: 0.0288
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 60분
+ok 55 - 시작 시각 거부: 60분
+  ---
+  duration_ms: 0.0286
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 60초
+ok 56 - 인식 시각 거부: 60초
+  ---
+  duration_ms: 0.0228
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 60초
+ok 57 - 시작 시각 거부: 60초
+  ---
+  duration_ms: 0.0268
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 오프셋 24시
+ok 58 - 인식 시각 거부: 오프셋 24시
+  ---
+  duration_ms: 0.0356
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 오프셋 24시
+ok 59 - 시작 시각 거부: 오프셋 24시
+  ---
+  duration_ms: 0.03
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 오프셋 60분
+ok 60 - 인식 시각 거부: 오프셋 60분
+  ---
+  duration_ms: 0.0333
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 오프셋 60분
+ok 61 - 시작 시각 거부: 오프셋 60분
+  ---
+  duration_ms: 0.0243
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 앞 공백
+ok 62 - 인식 시각 거부: 앞 공백
+  ---
+  duration_ms: 0.023
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 앞 공백
+ok 63 - 시작 시각 거부: 앞 공백
+  ---
+  duration_ms: 0.0315
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 끝 개행
+ok 64 - 인식 시각 거부: 끝 개행
+  ---
+  duration_ms: 0.0255
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 끝 개행
+ok 65 - 시작 시각 거부: 끝 개행
+  ---
+  duration_ms: 0.0299
+  type: 'test'
+  ...
+# Subtest: 인식 시각 거부: 소수초 네 자리
+ok 66 - 인식 시각 거부: 소수초 네 자리
+  ---
+  duration_ms: 0.0342
+  type: 'test'
+  ...
+# Subtest: 시작 시각 거부: 소수초 네 자리
+ok 67 - 시작 시각 거부: 소수초 네 자리
+  ---
+  duration_ms: 0.0518
+  type: 'test'
+  ...
+# Subtest: 최초 출석은 원 시각과 UTC 시각을 저장한다
+ok 68 - 최초 출석은 원 시각과 UTC 시각을 저장한다
+  ---
+  duration_ms: 3.3352
+  type: 'test'
+  ...
+# Subtest: 정상 출석 뒤 늦은 재인식은 최초 시각과 상태를 유지한다
+ok 69 - 정상 출석 뒤 늦은 재인식은 최초 시각과 상태를 유지한다
+  ---
+  duration_ms: 1.2234
+  type: 'test'
+  ...
+# Subtest: 늦은 첫 출석도 확정 지각이 아닌 사유 확인 필요다
+ok 70 - 늦은 첫 출석도 확정 지각이 아닌 사유 확인 필요다
+  ---
+  duration_ms: 1.314
+  type: 'test'
+  ...
+# Subtest: 나중에 도착한 과거 시각 이벤트도 최초 수락 기록을 덮어쓰지 않는다
+ok 71 - 나중에 도착한 과거 시각 이벤트도 최초 수락 기록을 덮어쓰지 않는다
+  ---
+  duration_ms: 0.6442
+  type: 'test'
+  ...
+# Subtest: 같은 순간의 다른 시간대 표기는 중복 출석이다
+ok 72 - 같은 순간의 다른 시간대 표기는 중복 출석이다
+  ---
+  duration_ms: 0.6071
+  type: 'test'
+  ...
+# Subtest: 서로 다른 학생은 같은 날짜에도 각각 기록한다
+ok 73 - 서로 다른 학생은 같은 날짜에도 각각 기록한다
+  ---
+  duration_ms: 0.6983
+  type: 'test'
+  ...
+# Subtest: 한국 자정 전후는 같은 UTC 날짜라도 별도 출석이다
+ok 74 - 한국 자정 전후는 같은 UTC 날짜라도 별도 출석이다
+  ---
+  duration_ms: 0.5473
+  type: 'test'
+  ...
+# Subtest: 시간 제한 없이 기록: 00:00:00
+ok 75 - 시간 제한 없이 기록: 00:00:00
+  ---
+  duration_ms: 0.5072
+  type: 'test'
+  ...
+# Subtest: 시간 제한 없이 기록: 18:09:59
+ok 76 - 시간 제한 없이 기록: 18:09:59
+  ---
+  duration_ms: 0.4941
+  type: 'test'
+  ...
+# Subtest: 시간 제한 없이 기록: 18:25:00
+ok 77 - 시간 제한 없이 기록: 18:25:00
+  ---
+  duration_ms: 0.4894
+  type: 'test'
+  ...
+# Subtest: 시간 제한 없이 기록: 18:25:00.001
+ok 78 - 시간 제한 없이 기록: 18:25:00.001
+  ---
+  duration_ms: 0.3598
+  type: 'test'
+  ...
+# Subtest: 시간 제한 없이 기록: 23:59:59.999
+ok 79 - 시간 제한 없이 기록: 23:59:59.999
+  ---
+  duration_ms: 0.3561
+  type: 'test'
+  ...
+# Subtest: 잘못된 입력은 기록이나 당일 기회를 만들지 않는다
+ok 80 - 잘못된 입력은 기록이나 당일 기회를 만들지 않는다
+  ---
+  duration_ms: 0.8707
+  type: 'test'
+  ...
+# Subtest: 잘못된 중복 이벤트를 거부해도 최초 기록은 유지한다
+ok 81 - 잘못된 중복 이벤트를 거부해도 최초 기록은 유지한다
+  ---
+  duration_ms: 0.6507
+  type: 'test'
+  ...
+# Subtest: 가명 학생 ID 입력을 검증한다
+ok 82 - 가명 학생 ID 입력을 검증한다
+  ---
+  duration_ms: 0.5856
+  type: 'test'
+  ...
+# Subtest: 조회만으로 미확인 학생의 결석 기록을 생성하지 않는다
+ok 83 - 조회만으로 미확인 학생의 결석 기록을 생성하지 않는다
+  ---
+  duration_ms: 0.5101
+  type: 'test'
+  ...
+# Subtest: 조회 날짜도 실제 달력 날짜여야 한다
+ok 84 - 조회 날짜도 실제 달력 날짜여야 한다
+  ---
+  duration_ms: 0.4199
+  type: 'test'
+  ...
+# Subtest: 저장 범위 밖 기원전 날짜는 기록하지 않는다
+ok 85 - 저장 범위 밖 기원전 날짜는 기록하지 않는다
+  ---
+  duration_ms: 0.6418
+  type: 'test'
+  ...
+# Subtest: 호출자가 반환값을 수정해 저장 기록을 바꿀 수 없다
+ok 86 - 호출자가 반환값을 수정해 저장 기록을 바꿀 수 없다
+  ---
+  duration_ms: 0.5941
+  type: 'test'
+  ...
+# Subtest: 닫힌 저장소는 작업을 거부하고 여러 번 닫기는 허용한다
+ok 87 - 닫힌 저장소는 작업을 거부하고 여러 번 닫기는 허용한다
+  ---
+  duration_ms: 0.325
+  type: 'test'
+  ...
+# Subtest: 파일을 닫고 다시 열어도 중복 방지와 최초 기록이 유지된다
+ok 88 - 파일을 닫고 다시 열어도 중복 방지와 최초 기록이 유지된다
+  ---
+  duration_ms: 32.2356
+  type: 'test'
+  ...
+# Subtest: 여러 프로세스가 같은 날 동시에 기록해도 한 건만 생성한다
+ok 89 - 여러 프로세스가 같은 날 동시에 기록해도 한 건만 생성한다
+  ---
+  duration_ms: 258.5464
+  type: 'test'
+  ...
+# Subtest: demo serves local assets with restrictive headers and no external scripts
+ok 90 - demo serves local assets with restrictive headers and no external scripts
+  ---
+  duration_ms: 51.0276
+  type: 'test'
+  ...
+# Subtest: 18:25 checklist opens with elapsed server demo time, without a write
+ok 91 - 18:25 checklist opens with elapsed server demo time, without a write
+  ---
+  duration_ms: 15.3851
+  type: 'test'
+  ...
+# Subtest: scan uses server time and repeats preserve the original record
+ok 92 - scan uses server time and repeats preserve the original record
+  ---
+  duration_ms: 12.4454
+  type: 'test'
+  ...
+# Subtest: exact 18:25 is on time and the following millisecond requires review
+ok 93 - exact 18:25 is on time and the following millisecond requires review
+  ---
+  duration_ms: 10.815
+  type: 'test'
+  ...
+# Subtest: a confirmed reason does not fabricate a check-in
+ok 94 - a confirmed reason does not fabricate a check-in
+  ---
+  duration_ms: 5.8836
+  type: 'test'
+  ...
+# Subtest: late waiver is explicit, audited and keeps the scan time; clearing reverses the exemption
+ok 95 - late waiver is explicit, audited and keeps the scan time; clearing reverses the exemption
+  ---
+  duration_ms: 11.9201
+  type: 'test'
+  ...
+# Subtest: stale review returns conflict and preserves the first review
+ok 96 - stale review returns conflict and preserves the first review
+  ---
+  duration_ms: 8.473
+  type: 'test'
+  ...
+# Subtest: unknown students, injected time/identity and detailed reasons are rejected
+ok 97 - unknown students, injected time/identity and detailed reasons are rejected
+  ---
+  duration_ms: 8.9645
+  type: 'test'
+  ...
+# Subtest: foreign and missing origins, missing header, and incorrect content type cannot mutate
+ok 98 - foreign and missing origins, missing header, and incorrect content type cannot mutate
+  ---
+  duration_ms: 10.9705
+  type: 'test'
+  ...
+# Subtest: forged Host and unsupported requests are rejected
+ok 99 - forged Host and unsupported requests are rejected
+  ---
+  duration_ms: 13.2225
+  type: 'test'
+  ...
+# Subtest: malformed, oversized and non-object JSON are rejected
+ok 100 - malformed, oversized and non-object JSON are rejected
+  ---
+  duration_ms: 8.8953
+  type: 'test'
+  ...
+# Subtest: demo time advances only forward and remains within its synthetic day
+ok 101 - demo time advances only forward and remains within its synthetic day
+  ---
+  duration_ms: 13.2685
+  type: 'test'
+  ...
+# Subtest: a fresh server starts with no records or reason history
+ok 102 - a fresh server starts with no records or reason history
+  ---
+  duration_ms: 12.3429
+  type: 'test'
+  ...
+# Subtest: a different or missing session cannot submit a stale browser action
+ok 103 - a different or missing session cannot submit a stale browser action
+  ---
+  duration_ms: 7.0026
+  type: 'test'
+  ...
+# Subtest: before 18:25 the preview discloses no candidate IDs or message
+ok 104 - before 18:25 the preview discloses no candidate IDs or message
+  ---
+  duration_ms: 3.773
+  type: 'test'
+  ...
+# Subtest: at 18:25 the unconfirmed roster becomes a whereabouts-check draft, never a verdict or delivery
+ok 105 - at 18:25 the unconfirmed roster becomes a whereabouts-check draft, never a verdict or delivery
+  ---
+  duration_ms: 1.5922
+  type: 'test'
+  ...
+# Subtest: all confirmed-reason categories and recorded late check-ins are excluded without sharing their details
+ok 106 - all confirmed-reason categories and recorded late check-ins are excluded without sharing their details
+  ---
+  duration_ms: 1.7195
+  type: 'test'
+  ...
+# Subtest: a scan or a reason confirmation immediately removes an ID from the next draft
+ok 107 - a scan or a reason confirmation immediately removes an ID from the next draft
+  ---
+  duration_ms: 1.095
+  type: 'test'
+  ...
+# Subtest: clearing a reason restores a no-scan candidate while retaining the audit record
+ok 108 - clearing a reason restores a no-scan candidate while retaining the audit record
+  ---
+  duration_ms: 1.0064
+  type: 'test'
+  ...
+# Subtest: a preview cannot create attendance or reason history and repeated reads stay read-only
+ok 109 - a preview cannot create attendance or reason history and repeated reads stay read-only
+  ---
+  duration_ms: 0.7985
+  type: 'test'
+  ...
+# Subtest: later timetable periods retain the same daily draft, without additional obligations
+ok 110 - later timetable periods retain the same daily draft, without additional obligations
+  ---
+  duration_ms: 0.8159
+  type: 'test'
+  ...
+# Subtest: empty expected roster produces no message
+ok 111 - empty expected roster produces no message
+  ---
+  duration_ms: 0.5871
+  type: 'test'
+  ...
+# Subtest: historical previews do not include later scans or reason confirmations
+ok 112 - historical previews do not include later scans or reason confirmations
+  ---
+  duration_ms: 0.8389
+  type: 'test'
+  ...
+# Subtest: snapshot timing mismatches and duplicate candidates fail closed; snapshots are immutable
+ok 113 - snapshot timing mismatches and duplicate candidates fail closed; snapshots are immutable
+  ---
+  duration_ms: 1.2327
+  type: 'test'
+  ...
+# Subtest: HTTP state and preview share a snapshot and reflect changes without exposing excluded IDs
+ok 114 - HTTP state and preview share a snapshot and reflect changes without exposing excluded IDs
+  ---
+  duration_ms: 55.1727
+  type: 'test'
+  ...
+# Subtest: restart resumes check-ins, reason history, waiver, session identity and simulated time
+ok 115 - restart resumes check-ins, reason history, waiver, session identity and simulated time
+  ---
+  duration_ms: 226.0754
+  type: 'test'
+  ...
+# Subtest: new practice keeps the prior database and rejects the prior browser session
+ok 116 - new practice keeps the prior database and rejects the prior browser session
+  ---
+  duration_ms: 102.4894
+  type: 'test'
+  ...
+# Subtest: process exit without close still retains committed records and their clock checkpoint
+ok 117 - process exit without close still retains committed records and their clock checkpoint
+  ---
+  duration_ms: 475.2062
+  type: 'test'
+  ...
+# Subtest: clock progress on a read and graceful close both survive reopening; downtime is paused
+ok 118 - clock progress on a read and graceful close both survive reopening; downtime is paused
+  ---
+  duration_ms: 142.8278
+  type: 'test'
+  ...
+# Subtest: failed new-session startup leaves the active pointer and prior records unchanged
+ok 119 - failed new-session startup leaves the active pointer and prior records unchanged
+  ---
+  duration_ms: 129.5795
+  type: 'test'
+  ...
+# Subtest: invalid, path-traversing or missing-file pointers fail without resetting stored inputs
+ok 120 - invalid, path-traversing or missing-file pointers fail without resetting stored inputs
+  ---
+  duration_ms: 43.538
+  type: 'test'
+  ...
+# Subtest: clock checkpoints never move backwards when the supplied elapsed clock regresses
+ok 121 - clock checkpoints never move backwards when the supplied elapsed clock regresses
+  ---
+  duration_ms: 51.771
+  type: 'test'
+  ...
+# Subtest: an existing non-demo database is rejected without adding demo metadata
+ok 122 - an existing non-demo database is rejected without adding demo metadata
+  ---
+  duration_ms: 21.4589
+  type: 'test'
+  ...
+# Subtest: 18:25 직전에는 대기이고 정각부터 미확인 명단을 제공한다
+ok 123 - 18:25 직전에는 대기이고 정각부터 미확인 명단을 제공한다
+  ---
+  duration_ms: 4.3404
+  type: 'test'
+  ...
+# Subtest: 출석한 학생은 미확인 명단에서 빠진다
+ok 124 - 출석한 학생은 미확인 명단에서 빠진다
+  ---
+  duration_ms: 1.0954
+  type: 'test'
+  ...
+# Subtest: 조회 시각보다 미래의 인식은 과거 명단에 보이지 않는다
+ok 125 - 조회 시각보다 미래의 인식은 과거 명단에 보이지 않는다
+  ---
+  duration_ms: 0.6548
+  type: 'test'
+  ...
+# Subtest: 사유 확인만으로 출석 완료가 되지 않는다
+ok 126 - 사유 확인만으로 출석 완료가 되지 않는다
+  ---
+  duration_ms: 1.0522
+  type: 'test'
+  ...
+# Subtest: 사유를 미리 확인했어도 늦은 인식에는 명시적 면제가 필요하다
+ok 127 - 사유를 미리 확인했어도 늦은 인식에는 명시적 면제가 필요하다
+  ---
+  duration_ms: 1.0083
+  type: 'test'
+  ...
+# Subtest: 면제 뒤 재인식도 원 시각과 확인 결과를 유지한다
+ok 128 - 면제 뒤 재인식도 원 시각과 확인 결과를 유지한다
+  ---
+  duration_ms: 0.7959
+  type: 'test'
+  ...
+# Subtest: 사유 취소는 출석을 지우지 않고 면제를 재검토 상태로 돌린다
+ok 129 - 사유 취소는 출석을 지우지 않고 면제를 재검토 상태로 돌린다
+  ---
+  duration_ms: 0.8858
+  type: 'test'
+  ...
+# Subtest: 사유가 바뀌면 과거 면제를 자동 재사용하지 않는다
+ok 130 - 사유가 바뀌면 과거 면제를 자동 재사용하지 않는다
+  ---
+  duration_ms: 0.9642
+  type: 'test'
+  ...
+# Subtest: 출석 없는 학생은 지각 면제만으로 출석 처리할 수 없다
+ok 131 - 출석 없는 학생은 지각 면제만으로 출석 처리할 수 없다
+  ---
+  duration_ms: 2.021
+  type: 'test'
+  ...
+# Subtest: 정상 출석에는 지각 면제 처리를 만들지 않는다
+ok 132 - 정상 출석에는 지각 면제 처리를 만들지 않는다
+  ---
+  duration_ms: 0.9025
+  type: 'test'
+  ...
+# Subtest: 사유 확인 없이 지각 면제를 기록할 수 없다
+ok 133 - 사유 확인 없이 지각 면제를 기록할 수 없다
+  ---
+  duration_ms: 0.6334
+  type: 'test'
+  ...
+# Subtest: 출석보다 앞선 면제 시각을 거부한다
+ok 134 - 출석보다 앞선 면제 시각을 거부한다
+  ---
+  duration_ms: 0.712
+  type: 'test'
+  ...
+# Subtest: 낡은 명단에서의 수정은 거부하고 저장소는 계속 사용 가능하다
+ok 135 - 낡은 명단에서의 수정은 거부하고 저장소는 계속 사용 가능하다
+  ---
+  duration_ms: 0.8566
+  type: 'test'
+  ...
+# Subtest: 확인 이력을 과거 시각으로 되돌려 추가할 수 없다
+ok 136 - 확인 이력을 과거 시각으로 되돌려 추가할 수 없다
+  ---
+  duration_ms: 0.6845
+  type: 'test'
+  ...
+# Subtest: 과거 시점 조회에는 이후 사유 확인이나 면제가 섞이지 않는다
+ok 137 - 과거 시점 조회에는 이후 사유 확인이나 면제가 섞이지 않는다
+  ---
+  duration_ms: 0.757
+  type: 'test'
+  ...
+# Subtest: 다음 날 명단에 전날 사유가 넘어가지 않는다
+ok 138 - 다음 날 명단에 전날 사유가 넘어가지 않는다
+  ---
+  duration_ms: 0.5942
+  type: 'test'
+  ...
+# Subtest: UTC로 조회해도 한국 정각에 명단이 열린다
+ok 139 - UTC로 조회해도 한국 정각에 명단이 열린다
+  ---
+  duration_ms: 0.5033
+  type: 'test'
+  ...
+# Subtest: 명단 밖 기록을 명단 학생으로 추가하지 않는다
+ok 140 - 명단 밖 기록을 명단 학생으로 추가하지 않는다
+  ---
+  duration_ms: 0.5851
+  type: 'test'
+  ...
+# Subtest: 잘못된 명단과 날짜를 거부한다
+ok 141 - 잘못된 명단과 날짜를 거부한다
+  ---
+  duration_ms: 0.5661
+  type: 'test'
+  ...
+# Subtest: 잘못된 확인 입력은 저장하지 않는다: 상세 메모
+ok 142 - 잘못된 확인 입력은 저장하지 않는다: 상세 메모
+  ---
+  duration_ms: 0.5158
+  type: 'test'
+  ...
+# Subtest: 잘못된 확인 입력은 저장하지 않는다: 허용되지 않은 사유
+ok 143 - 잘못된 확인 입력은 저장하지 않는다: 허용되지 않은 사유
+  ---
+  duration_ms: 0.4387
+  type: 'test'
+  ...
+# Subtest: 잘못된 확인 입력은 저장하지 않는다: 허용되지 않은 작업
+ok 144 - 잘못된 확인 입력은 저장하지 않는다: 허용되지 않은 작업
+  ---
+  duration_ms: 0.4039
+  type: 'test'
+  ...
+# Subtest: 잘못된 확인 입력은 저장하지 않는다: 확인자 누락
+ok 145 - 잘못된 확인 입력은 저장하지 않는다: 확인자 누락
+  ---
+  duration_ms: 0.398
+  type: 'test'
+  ...
+# Subtest: 잘못된 확인 입력은 저장하지 않는다: 다른 한국 날짜
+ok 146 - 잘못된 확인 입력은 저장하지 않는다: 다른 한국 날짜
+  ---
+  duration_ms: 0.4255
+  type: 'test'
+  ...
+# Subtest: 잘못된 확인 입력은 저장하지 않는다: 이력 번호 누락
+ok 147 - 잘못된 확인 입력은 저장하지 않는다: 이력 번호 누락
+  ---
+  duration_ms: 0.4114
+  type: 'test'
+  ...
+# Subtest: 반환된 명단과 이력을 수정해 저장 내용을 바꿀 수 없다
+ok 148 - 반환된 명단과 이력을 수정해 저장 내용을 바꿀 수 없다
+  ---
+  duration_ms: 0.7636
+  type: 'test'
+  ...
+# Subtest: 닫힌 저장소에서는 명단과 사유 API도 거부한다
+ok 149 - 닫힌 저장소에서는 명단과 사유 API도 거부한다
+  ---
+  duration_ms: 0.3853
+  type: 'test'
+  ...
+# Subtest: 재개방해도 원 출석과 사유 이력·면제가 유지된다
+ok 150 - 재개방해도 원 출석과 사유 이력·면제가 유지된다
+  ---
+  duration_ms: 95.0381
+  type: 'test'
+  ...
+# Subtest: 기존 출석 테이블 파일에 확인 이력 기능을 추가해도 기존 기록은 유지된다
+ok 151 - 기존 출석 테이블 파일에 확인 이력 기능을 추가해도 기존 기록은 유지된다
+  ---
+  duration_ms: 33.9755
+  type: 'test'
+  ...
+# Subtest: 동시 사유 수정에서는 한 요청만 성공하고 다른 요청은 재확인을 요구한다
+ok 152 - 동시 사유 수정에서는 한 요청만 성공하고 다른 요청은 재확인을 요구한다
+  ---
+  duration_ms: 186.2199
+  type: 'test'
+  ...
+# Subtest: external synthetic input reaches the roster and repeats preserve the first time/status
+ok 153 - external synthetic input reaches the roster and repeats preserve the first time/status
+  ---
+  duration_ms: 59.6089
+  type: 'test'
+  ...
+# Subtest: late synthetic input needs review and missing scans remain unconfirmed
+ok 154 - late synthetic input needs review and missing scans remain unconfirmed
+  ---
+  duration_ms: 13.8455
+  type: 'test'
+  ...
+# Subtest: the new input path preserves exact 18:25 versus one millisecond later
+ok 155 - the new input path preserves exact 18:25 versus one millisecond later
+  ---
+  duration_ms: 13.8327
+  type: 'test'
+  ...
+# Subtest: unknown IDs and caller-supplied times fail before any network request
+ok 156 - unknown IDs and caller-supplied times fail before any network request
+  ---
+  duration_ms: 0.5701
+  type: 'test'
+  ...
+# Subtest: external, credentialed, redirected and malformed targets cannot receive fixture input
+ok 157 - external, credentialed, redirected and malformed targets cannot receive fixture input
+  ---
+  duration_ms: 1.9738
+  type: 'test'
+  ...
+# Subtest: a service without the synthetic marker cannot receive a scan
+ok 158 - a service without the synthetic marker cannot receive a scan
+  ---
+  duration_ms: 0.9105
+  type: 'test'
+  ...
+# Subtest: a stale session is refused without silently acquiring a new session or retrying
+ok 159 - a stale session is refused without silently acquiring a new session or retrying
+  ---
+  duration_ms: 8.9172
+  type: 'test'
+  ...
+# Subtest: a lost acknowledgement is uncertain and never triggers an automatic rescan
+ok 160 - a lost acknowledgement is uncertain and never triggers an automatic rescan
+  ---
+  duration_ms: 11.5271
+  type: 'test'
+  ...
+# Subtest: the command-line fixture reports a saved synthetic scan to the same roster
+ok 161 - the command-line fixture reports a saved synthetic scan to the same roster
+  ---
+  duration_ms: 208.2789
+  type: 'test'
+  ...
+1..161
+# tests 161
+# suites 0
+# pass 161
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1450.6267

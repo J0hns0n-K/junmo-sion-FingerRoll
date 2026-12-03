@@ -1,0 +1,86 @@
+[
+  {
+    "path": "src/synthetic-scan-client.mjs",
+    "sha256": "3bb7f92304411a23e8a1256aa348c5fceafe159b749ca662306b53599ef14853"
+  },
+  {
+    "path": "scripts/simulate-scan.mjs",
+    "sha256": "9b2dc636b765f5c3e9e8e8692870ee31dc0ffd8dbf5a4a4b41640cb07d2a1740"
+  },
+  {
+    "path": "test/synthetic-scan-client.test.mjs",
+    "sha256": "5df30afcc7ab6a81ab674e6c9eced4f153d87fa3543793bacb47c18014211ee8"
+  },
+  {
+    "path": "evidence/synthetic-input-01/browser-server.mjs",
+    "sha256": "fa5cc86f64e2d8156c7fca4af4cc45020812920416a23a702ef76e3b333ae558"
+  },
+  {
+    "path": "src/demo-server.mjs",
+    "sha256": "2315699cb39810873ff42d21b5432e245e855f108ed46f7171c424bab5afa904"
+  },
+  {
+    "path": "src/daily-attendance.mjs",
+    "sha256": "45247369ea4d080b118e881a65d1118e9677e7479f44e0fc17cb1590c9deac37"
+  },
+  {
+    "path": "src/demo-clock.mjs",
+    "sha256": "e7166eb11561a10632e0cad0ed3c7f5cb62d6f60964f3fee23854de5803a422b"
+  },
+  {
+    "path": "src/persistent-demo.mjs",
+    "sha256": "440feff187e2426529e04fbdf4bb071ac1f93ec829d52bd1e38d5103d409f517"
+  },
+  {
+    "path": "src/notification-preview.mjs",
+    "sha256": "bdfc3e7891854b5b2fe5da835c400d6653760dd0912e2003e5d0987f579780e8"
+  },
+  {
+    "path": "src/roster.mjs",
+    "sha256": "ebd0762b4d4a45df31a7f6b381a61cb4352a204ef044cf5c2f8849ff6805e06d"
+  },
+  {
+    "path": "src/timestamp.mjs",
+    "sha256": "06ab372ee671f887719bce2bf72a8e84466286ff8c969d1b7ae1107a4eb109c4"
+  },
+  {
+    "path": "web/app.js",
+    "sha256": "b41ba64ebef8b41ce77a1d847d77ec8b8cc350d5220604671b7e3ac30f089e1c"
+  },
+  {
+    "path": "web/index.html",
+    "sha256": "899b87464f2f084174e320d4f7f93f408daee472a010c761429ad6269bb4f431"
+  },
+  {
+    "path": "web/style.css",
+    "sha256": "9f30675208fa2a7f86b3fbb989057c6d8b5f88b881a0e7e3cec4291aac69ae90"
+  },
+  {
+    "path": "docs/SYNTHETIC_INPUT.md",
+    "sha256": "0b51c3ca8d35f08cdbb74dde6cd3b21b962abed16eb61ffbb26df3b3c652312e"
+  },
+  {
+    "path": "evidence/synthetic-input-01/full-01.tap",
+    "sha256": "a969840736f556e0a5d8860681281087f5e1eb6dc0c6c0f409e41e0647c19543"
+  },
+  {
+    "path": "evidence/synthetic-input-01/full-01-stderr.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "evidence/synthetic-input-01/scenario.json",
+    "sha256": "154e65c48ef4abc5b94668db4e9879977f1a4bf95248afb97617e469d987046b"
+  },
+  {
+    "path": "evidence/synthetic-input-01/roster-result.jpg",
+    "sha256": "c42e774c9c35691c0baf8b030f788d9abcfea698d1a165f1b464621c959c9232"
+  },
+  {
+    "path": "evidence/synthetic-input-01/roster-ax.txt",
+    "sha256": "a3c7aa7eda4efd67a63bb199e988b8ce3857955c179264d776c7c36f8e6f02ec"
+  },
+  {
+    "path": "evidence/synthetic-input-01/result.json",
+    "sha256": "e10d3237cac2b449f915b3df5f8bc75b2a39460f3dad02971c0f5a6ec9d13ba9"
+  }
+]

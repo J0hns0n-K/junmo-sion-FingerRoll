@@ -1,0 +1,163 @@
+{
+  "operator": "AI assistant",
+  "startedAtUtc": "2026-12-03T11:45:49.793Z",
+  "completedAtUtc": "2026-12-03T11:45:50.031Z",
+  "syntheticOnly": true,
+  "url": "http://127.0.0.1:4319",
+  "first": {
+    "created": true,
+    "record": {
+      "studentId": "S001",
+      "attendanceDate": "2026-11-18",
+      "firstRecognizedAt": "2026-11-18T09:24:00.083Z",
+      "firstRecognizedAtUtc": "2026-11-18T09:24:00.083Z",
+      "status": "present"
+    }
+  },
+  "repeat": {
+    "created": false,
+    "record": {
+      "studentId": "S001",
+      "attendanceDate": "2026-11-18",
+      "firstRecognizedAt": "2026-11-18T09:24:00.083Z",
+      "firstRecognizedAtUtc": "2026-11-18T09:24:00.083Z",
+      "status": "present"
+    }
+  },
+  "afterLate": {
+    "result": {
+      "created": true,
+      "record": {
+        "studentId": "S002",
+        "attendanceDate": "2026-11-18",
+        "firstRecognizedAt": "2026-11-18T09:26:00.143Z",
+        "firstRecognizedAtUtc": "2026-11-18T09:26:00.143Z",
+        "status": "review_required"
+      }
+    },
+    "summary": {
+      "attendanceDate": "2026-11-18",
+      "asOf": "2026-11-18T09:26:00.153Z",
+      "checklistOpen": true,
+      "rows": [
+        {
+          "studentId": "S001",
+          "attendanceDate": "2026-11-18",
+          "status": "present",
+          "hasAttendance": true,
+          "firstRecognizedAt": "2026-11-18T09:24:00.083Z",
+          "firstRecognizedAtUtc": "2026-11-18T09:24:00.083Z",
+          "reasonConfirmed": false,
+          "reasonCode": null,
+          "reasonConfirmedBy": null,
+          "reasonConfirmedAt": null,
+          "exemptionConfirmedBy": null,
+          "reviewId": 0
+        },
+        {
+          "studentId": "S002",
+          "attendanceDate": "2026-11-18",
+          "status": "review_required",
+          "hasAttendance": true,
+          "firstRecognizedAt": "2026-11-18T09:26:00.143Z",
+          "firstRecognizedAtUtc": "2026-11-18T09:26:00.143Z",
+          "reasonConfirmed": false,
+          "reasonCode": null,
+          "reasonConfirmedBy": null,
+          "reasonConfirmedAt": null,
+          "exemptionConfirmedBy": null,
+          "reviewId": 0
+        },
+        {
+          "studentId": "S003",
+          "attendanceDate": "2026-11-18",
+          "status": "unconfirmed",
+          "hasAttendance": false,
+          "firstRecognizedAt": null,
+          "firstRecognizedAtUtc": null,
+          "reasonConfirmed": false,
+          "reasonCode": null,
+          "reasonConfirmedBy": null,
+          "reasonConfirmedAt": null,
+          "exemptionConfirmedBy": null,
+          "reviewId": 0
+        },
+        {
+          "studentId": "S004",
+          "attendanceDate": "2026-11-18",
+          "status": "unconfirmed",
+          "hasAttendance": false,
+          "firstRecognizedAt": null,
+          "firstRecognizedAtUtc": null,
+          "reasonConfirmed": false,
+          "reasonCode": null,
+          "reasonConfirmedBy": null,
+          "reasonConfirmedAt": null,
+          "exemptionConfirmedBy": null,
+          "reviewId": 0
+        }
+      ],
+      "unconfirmed": [
+        {
+          "studentId": "S003",
+          "attendanceDate": "2026-11-18",
+          "status": "unconfirmed",
+          "hasAttendance": false,
+          "firstRecognizedAt": null,
+          "firstRecognizedAtUtc": null,
+          "reasonConfirmed": false,
+          "reasonCode": null,
+          "reasonConfirmedBy": null,
+          "reasonConfirmedAt": null,
+          "exemptionConfirmedBy": null,
+          "reviewId": 0
+        },
+        {
+          "studentId": "S004",
+          "attendanceDate": "2026-11-18",
+          "status": "unconfirmed",
+          "hasAttendance": false,
+          "firstRecognizedAt": null,
+          "firstRecognizedAtUtc": null,
+          "reasonConfirmed": false,
+          "reasonCode": null,
+          "reasonConfirmedBy": null,
+          "reasonConfirmedAt": null,
+          "exemptionConfirmedBy": null,
+          "reviewId": 0
+        }
+      ],
+      "awaitingCheckInWithReason": [],
+      "needsReview": [
+        {
+          "studentId": "S002",
+          "attendanceDate": "2026-11-18",
+          "status": "review_required",
+          "hasAttendance": true,
+          "firstRecognizedAt": "2026-11-18T09:26:00.143Z",
+          "firstRecognizedAtUtc": "2026-11-18T09:26:00.143Z",
+          "reasonConfirmed": false,
+          "reasonCode": null,
+          "reasonConfirmedBy": null,
+          "reasonConfirmedAt": null,
+          "exemptionConfirmedBy": null,
+          "reviewId": 0
+        }
+      ],
+      "counts": {
+        "expected": 4,
+        "recorded": 2,
+        "present": 1,
+        "excused": 0,
+        "reviewRequired": 1,
+        "unconfirmed": 2,
+        "reasonConfirmedAwaitingCheckIn": 0,
+        "pending": 0
+      }
+    }
+  },
+  "limitations": [
+    "Laptop fixture input, not Pico USB or sensor recognition",
+    "Synthetic clock/date; no actual school attendance or messages"
+  ]
+}

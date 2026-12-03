@@ -31,6 +31,8 @@
 
 `node scripts/demo-attendance.mjs`는 별도의 파일 저장 데모, `node scripts/demo-roster.mjs`는 메모리 명단 데모다. 파일형 데모 데이터베이스는 Git에서 제외된 `local/`에 남는다. 화면 데모는 그 파일을 읽거나 바꾸지 않는다. 실제 학생·지문·상세 사유는 모든 데모에서 사용하지 않는다.
 
+**가상 ID 입력 도구(2026-12-03):** `node scripts/simulate-scan.mjs S001`로 기존 가상 화면에 입력할 수 있다. 별도 검증 화면은 `http://127.0.0.1:4319`에서 열고 S001 최초 기록·중복 유지, S002 검토, S003·S004 미확인을 확인했다. 새 검사 9개를 포함해 전체 **161개 통과·실패 0개**다. [사용법·한계](docs/SYNTHETIC_INPUT.md), [증거](evidence/synthetic-input-01/result.json). 노트북 합성 입력이며 Pico USB 이벤트나 실제 지문 인식·학생 출석 통합은 아니다. 위 152개 결과는 이전 기능 검증 시점의 기록으로 보존한다.
+
 ## 첫 학생 과제와 시각 비교 이력
 
 [Task 001A — 단일 교시의 정각·지각 경계 판정](docs/tasks/TASK_001A.md)은 안내 연습에서 시작했고, 이후 사용자의 AI 구현 요청에 따라 [시각 비교 함수](practice/task-001a.mjs)의 타입·시간대·달력 검증을 AI가 보완했다. [입력 형식과 범위](docs/TIMESTAMP_INPUT.md). 이전 안내 연습 소스와 [9개 사례 기록](evidence/task-001a-guided-03/result.json)은 보존한다. 현재 기능과 검사는 AI 작성으로 구분하며 학생의 독립 구현이나 전체 출석 시스템 완성으로 계산하지 않는다.
