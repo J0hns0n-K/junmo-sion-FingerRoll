@@ -1,0 +1,20 @@
+test_delete_requires_owned_attempt_and_single_slot (personal_trial_test.PersonalTrialTests.test_delete_requires_owned_attempt_and_single_slot) ... ok
+test_deletion_failure_is_reported_not_assumed_success (personal_trial_test.PersonalTrialTests.test_deletion_failure_is_reported_not_assumed_success) ... ok
+test_disagreeing_template_count_and_index_prevent_reservation (personal_trial_test.PersonalTrialTests.test_disagreeing_template_count_and_index_prevent_reservation) ... ok
+test_disconnected_progress_output_cannot_skip_cleanup (personal_trial_test.PersonalTrialTests.test_disconnected_progress_output_cannot_skip_cleanup) ... ok
+test_existing_templates_prevent_capture_and_all_writes (personal_trial_test.PersonalTrialTests.test_existing_templates_prevent_capture_and_all_writes) ... ok
+test_export_configuration_and_whole_erase_are_never_allowed (personal_trial_test.PersonalTrialTests.test_export_configuration_and_whole_erase_are_never_allowed) ... ok
+test_failed_first_capture_never_stores_or_deletes (personal_trial_test.PersonalTrialTests.test_failed_first_capture_never_stores_or_deletes) ... ok
+test_failed_verification_still_cleans_up (personal_trial_test.PersonalTrialTests.test_failed_verification_still_cleans_up) ... ok
+test_happy_path_stores_matches_then_deletes (personal_trial_test.PersonalTrialTests.test_happy_path_stores_matches_then_deletes) ... ok
+test_interruption_after_store_still_deletes (personal_trial_test.PersonalTrialTests.test_interruption_after_store_still_deletes) ... ok
+test_lost_store_ack_still_deletes_possible_commit (personal_trial_test.PersonalTrialTests.test_lost_store_ack_still_deletes_possible_commit) ... ok
+test_no_uart_response_times_out (personal_trial_test.PersonalTrialTests.test_no_uart_response_times_out) ... ok
+test_preflight_has_no_capture_or_mutating_commands (personal_trial_test.PersonalTrialTests.test_preflight_has_no_capture_or_mutating_commands) ... ok
+test_readonly_mode_refuses_capture_store_and_delete (personal_trial_test.PersonalTrialTests.test_readonly_mode_refuses_capture_store_and_delete) ... ok
+test_store_requires_reserved_slot_and_only_slot_one (personal_trial_test.PersonalTrialTests.test_store_requires_reserved_slot_and_only_slot_one) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.001s
+
+OK

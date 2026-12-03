@@ -1,0 +1,100 @@
+{
+  "id": "personal-trial-prep-01",
+  "recordedAtUtc": "2026-12-03T12:10:40.6082646Z",
+  "operator": "AI assistant",
+  "baseRevision": "eb2f22cfadbd75fd6735c49ed121d3db215dbf16",
+  "command": "./scripts/personal-fingerprint-trial.ps1 -Port COM8 -Mode Trial -PersonalTrialConfirmed",
+  "inputs": {
+    "firstWaitMs": 90000,
+    "initialLibraryMustBeEmpty": true,
+    "purpose": "Isolated personal temporary bench trial; no attendance",
+    "baud": 57600,
+    "hostDeadlineSeconds": 390,
+    "rxGpio": 1,
+    "uart": 0,
+    "otherWaitMs": 45000,
+    "txGpio": 0
+  },
+  "softwareChecks": {
+    "operator": "AI assistant",
+    "startedAtUtc": "2026-12-03T12:06:13.7514235Z",
+    "completedAtUtc": "2026-12-03T12:06:14.5398174Z",
+    "exitCode": 0,
+    "command": "py -3.14 -m unittest discover -s test -p personal_trial_test.py -v",
+    "runtime": "Python 3.14.4",
+    "sourceSha256": "bf5c8292201e7cceb7a10256312c2db919dcbfec67c87fdc7077e38af3d40521",
+    "testSha256": "816a8675ac0ecf32105c03b3279ba51a5e3638456ef829ecde8a0e283fcfb915"
+  },
+  "syntheticChecksPassed": 15,
+  "priorAttendanceTestsNotRerunOrCombined": 161,
+  "actualTrials": [
+    {
+      "startedAtUtc": "2026-12-03T12:00:21.8332606Z",
+      "completedAtUtc": "2026-12-03T12:01:11.0407494Z",
+      "sourceSha256": "12ea8836a483fcc4f1ae8d80d31f9904648bd5fdf48500ad5a789c187595d9da",
+      "hostSha256": "34a95115ccd2d20ae9f95d560a0db1a82803139b2943db8f67af0fb02b37074d",
+      "result": {
+        "matchedTrialRecord": false,
+        "logicalDeletionConfirmed": false,
+        "storeAttempted": false,
+        "error": "finger_wait_timeout",
+        "storedTemporarily": false
+      }
+    },
+    {
+      "startedAtUtc": "2026-12-03T12:03:44.4218718Z",
+      "completedAtUtc": "2026-12-03T12:04:51.0921859Z",
+      "sourceSha256": "bf5c8292201e7cceb7a10256312c2db919dcbfec67c87fdc7077e38af3d40521",
+      "hostSha256": "0986cf744684274f0d73fc289a430f5dcf609a827a8b3b7220c05c454a591a52",
+      "result": {
+        "matchedTrialRecord": true,
+        "logicalDeletionConfirmed": true,
+        "storeAttempted": true,
+        "error": null,
+        "storedTemporarily": true
+      }
+    }
+  ],
+  "finalReadOnlyCheck": {
+    "completedAtUtc": "2026-12-03T12:06:29.7368074Z",
+    "indexReadSupported": true,
+    "libraryEmpty": true,
+    "sourceSha256": "bf5c8292201e7cceb7a10256312c2db919dcbfec67c87fdc7077e38af3d40521",
+    "startedAtUtc": "2026-12-03T12:06:25.4709716Z"
+  },
+  "preservation": {
+    "rawDeviceOutputsConsentAndTrialMapping": "Excluded from Git; retained only under ignored local/",
+    "biometricImageOrFeatureExportCommandsNotAllowedByProgram": true,
+    "firstTrialSource": "trial-source-run-01.txt",
+    "firstHostSource": "host-source-run-01.txt",
+    "firstPreflightSource": "trial-source-preflight-01.txt",
+    "firstPreflightSnapshotMethod": "Reconstructed after a source edit, then verified byte-for-byte by the SHA256 recorded in the original private execution record",
+    "publicTestOutputNormalization": "CRLF normalized to LF; original retained under ignored local/"
+  },
+  "interpretation": {
+    "powerOffIndependentlyVerified": false,
+    "retryChanges": [
+      "Contact guidance",
+      "First input wait increased"
+    ],
+    "attempts": 2,
+    "powerOffRequestedAfterTrial": true,
+    "noControlledComparisonOfRetryChanges": true,
+    "firstTimeoutCause": "Unresolved; glass contact and illumination reported",
+    "identityOwnershipNotIndependentlyVerified": true,
+    "completedTemporaryCycles": 1
+  },
+  "limitations": [
+    "Minimal derived outcomes only; no biometric images/templates, scores, personal mapping or consent text included",
+    "One positive trial-record search is not a recognition-rate or false-accept/reject measurement",
+    "Logical deletion and an empty index are not forensic irrecoverable-erasure evidence; encryption not verified",
+    "Volatile sensor working buffers may remain until power removal; unplugging was requested",
+    "No actual attendance integration, student roster, school deployment or outbound notifications",
+    "School approval and governance gates remain unresolved; personal scope does not authorize enrolling other students",
+    "Implementation, tests, execution and interpretation are AI work, separate from physical user participation"
+  ],
+  "sources": [
+    "https://github.com/adafruit/Adafruit-Fingerprint-Sensor-Library",
+    "https://github.com/adafruit/Adafruit_CircuitPython_Fingerprint"
+  ]
+}

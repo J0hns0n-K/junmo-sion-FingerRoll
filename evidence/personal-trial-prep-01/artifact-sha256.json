@@ -1,0 +1,42 @@
+[
+  {
+    "path": "firmware/pico_personal_trial.py",
+    "sha256": "bf5c8292201e7cceb7a10256312c2db919dcbfec67c87fdc7077e38af3d40521"
+  },
+  {
+    "path": "firmware/pico_sensor_probe.py",
+    "sha256": "0f460c543df11b8085ea5fa8656a5411764429410ccc35e03f3cf95a1260a3c1"
+  },
+  {
+    "path": "scripts/personal-fingerprint-trial.ps1",
+    "sha256": "0986cf744684274f0d73fc289a430f5dcf609a827a8b3b7220c05c454a591a52"
+  },
+  {
+    "path": "test/personal_trial_test.py",
+    "sha256": "816a8675ac0ecf32105c03b3279ba51a5e3638456ef829ecde8a0e283fcfb915"
+  },
+  {
+    "path": "docs/PERSONAL_FINGERPRINT_TRIAL.md",
+    "sha256": "bec53a4573b9aecaad1ce1fe799ba7f3599ceb94522f174c2d212638e58bfd1c"
+  },
+  {
+    "path": "evidence/personal-trial-prep-01/trial-source-preflight-01.txt",
+    "sha256": "97d62e6892c6a4fae3641919c9995523e3e43ae53edab3c6142fa0c72cd85f36"
+  },
+  {
+    "path": "evidence/personal-trial-prep-01/trial-source-run-01.txt",
+    "sha256": "12ea8836a483fcc4f1ae8d80d31f9904648bd5fdf48500ad5a789c187595d9da"
+  },
+  {
+    "path": "evidence/personal-trial-prep-01/host-source-run-01.txt",
+    "sha256": "34a95115ccd2d20ae9f95d560a0db1a82803139b2943db8f67af0fb02b37074d"
+  },
+  {
+    "path": "evidence/personal-trial-prep-01/synthetic-tests-15.txt",
+    "sha256": "6bff753ea7e29aec74c8ba2aa5fedc6e062788a6807838017487ca33fa97cd9f"
+  },
+  {
+    "path": "evidence/personal-trial-prep-01/result.json",
+    "sha256": "8eb77e24396ac00cc9bdd77a8d69ce6743412bbd3cfd9a85cf4e2367bcd2f6ba"
+  }
+]
