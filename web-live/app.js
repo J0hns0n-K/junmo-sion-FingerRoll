@@ -14,7 +14,12 @@ const koreaTime = value => value ? new Intl.DateTimeFormat('ko-KR', { timeZone: 
 let previewPeople = null;
 const koreaDate = value => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' }).format(new Date(value));
 const dateLabel = day => day.replaceAll('-', '. ');
-function toast(message) { $('toast').textContent = message; $('toast').classList.add('visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('visible'), 5500); }
+function toast(message, tone = 'info') {
+    const notice = $('toast'); clearTimeout(toastTimer);
+    notice.classList.remove('visible'); notice.textContent = message; notice.dataset.tone = tone;
+    void notice.offsetWidth; notice.classList.add('visible');
+    toastTimer = setTimeout(() => notice.classList.remove('visible'), 5500);
+}
 function showPane(name) { activePane = name; $('attendance-pane').hidden = name !== 'attendance'; $('fingerprint-pane').hidden = name !== 'fingerprint'; $('attendance-tab').classList.toggle('active', name === 'attendance'); $('fingerprint-tab').classList.toggle('active', name === 'fingerprint'); }
 async function api(path, body) {
     const response = await fetch(path, { cache: 'no-store', ...(body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-FingerRoll-CSRF': csrf ?? '' }, body: JSON.stringify(body) }) });
@@ -58,6 +63,12 @@ function confirmAction(title, description, expected, action) {
     confirmation = { expected, action }; $('confirm-title').textContent = title; $('confirm-description').textContent = description;
     $('confirm-label').textContent = `확인을 위해 ${expected}을(를) 입력해주세요.`; $('confirm-value').value = ''; $('confirm-dialog').showModal();
 }
+function personRosterAction(id, action) {
+    confirmAction(action === 'delete' ? '명단 삭제' : '명단 복원', action === 'delete' ?
+        '오늘 출석 명단과 사용 중인 학생 목록에서 제외합니다. 원 출석 시각·이력과 과거 날짜 기록은 보관하며, 삭제한 학생에서 복원할 수 있습니다.' :
+        '오늘 명단과 사용 중인 학생 목록에 복원합니다. 오늘의 기존 첫 출석이 있으면 그대로 유지합니다. 삭제한 지문은 다시 등록해야 합니다.', id,
+        async () => !!await mutate('/api/people/roster', { studentId: id, confirmation: id, action }, action === 'delete' ? '명단에서 삭제했습니다. 삭제한 학생에서 복원할 수 있습니다.' : '명단을 복원했습니다.'));
+}
 function render(data) {
     current = data; clockAnchor = { time: Date.parse(data.now), tick: performance.now() };
     $('connection').textContent = `서버 연결됨 · ${koreaTime(data.now)} 갱신 · 센서 연결 노트북에 자동 저장`;
@@ -72,7 +83,7 @@ function render(data) {
     $('connect-device').disabled = d.connecting || d.busy;
     $('start-scan').hidden = d.scanning; $('stop-scan').hidden = !d.scanning;
     $('start-scan').disabled = !d.connected || d.busy || !data.policy || data.todayJournalState !== 'active';
-    if (d.lastEvent && lastEventId !== d.lastEvent.id) { lastEventId = d.lastEvent.id; toast(d.lastEvent.message); }
+    if (d.lastEvent && lastEventId !== d.lastEvent.id) { lastEventId = d.lastEvent.id; toast(d.lastEvent.message, d.lastEvent.kind === 'unknown' ? 'warning' : 'info'); }
     renderJournals(data);
     const snapshot = data.summary;
     const day = data.selectedJournal.day;
@@ -98,6 +109,12 @@ function render(data) {
         if (row.status === 'review_required' && row.reasonConfirmed) controls.append(button('지각 면제', () => mutate('/api/review', { studentId: row.studentId, attendanceDate: day, action: 'waive_lateness', expectedReviewId: row.reviewId }, '지각 면제 이력을 저장했습니다.')));
         if (row.reasonConfirmed) controls.append(button('사유 취소', () => mutate('/api/review', { studentId: row.studentId, attendanceDate: day, action: 'clear_reason', expectedReviewId: row.reviewId }, '사유 확인 취소 이력을 저장했습니다.')));
         controls.append(button('이력', () => showHistory(day, row.studentId, row.label), 'text-button'));
+        if (day === data.today) {
+            const person = data.people.find(p => p.id === row.studentId);
+            const remove = button('명단 삭제', () => personRosterAction(row.studentId, 'delete'), 'danger-outline', !!person?.fingerprint || d.busy || !person);
+            if (person?.fingerprint) remove.title = '지문 삭제 또는 센서 기록 정리를 먼저 완료해주세요.';
+            controls.append(remove);
+        }
         for (const control of controls.children) control.dataset.person = row.studentId;
         const cell = document.createElement('td'); cell.append(controls); tr.append(cell); return tr;
     });
@@ -150,13 +167,19 @@ function renderPeople(data) {
             confirmAction('지문 삭제', '센서에 저장된 이 학생의 지문을 삭제합니다. 출석 기록은 별도로 유지합니다. 실제 센서 삭제를 확인한 뒤 사이트의 연결 정보를 지웁니다.', person.id,
                 async () => { const reply = await mutate('/api/fingerprints/delete', { studentId: person.id, confirmation: person.id }, '센서 삭제 확인을 진행합니다.'); return !!reply; });
         }, 'danger-outline', !data.device.connected || data.device.busy));
-        if (!person.fingerprint) actions.append(button('학생 사용 중지', () => confirmAction('학생 사용 중지', '앞으로의 명단에서 제외합니다. 기존 날짜의 기록은 보존합니다.', person.id, async () => !!await mutate('/api/people/deactivate', { studentId: person.id }, '학생 사용을 중지했습니다.')), 'text-button', data.device.busy));
+        if (!person.fingerprint) actions.append(button('명단 삭제', () => personRosterAction(person.id, 'delete'), 'danger-outline', data.device.busy));
         for (const action of actions.children) action.dataset.person = person.id;
         const cell = document.createElement('td'); cell.append(actions); row.append(cell); return row;
     }));
     $('person-form').querySelector('button').disabled = !data.policy || data.device.busy;
     $('bulk-preview').disabled = !data.policy || data.device.busy;
     $('bulk-save').disabled = !previewPeople || !data.policy || data.device.busy;
+    const removed = data.people.filter(p => !p.active);
+    $('removed-people-title').textContent = `삭제한 학생 ${removed.length}명`;
+    $('removed-people').replaceChildren(...removed.map(person => {
+        const item = document.createElement('li'); item.append(document.createTextNode(`${person.label} · ${person.id} `),
+            button('명단 복원', () => personRosterAction(person.id, 'restore'), 'secondary', data.device.busy)); return item;
+    }));
 }
 function renderJob(job) {
     if (!job) return;
@@ -227,20 +250,49 @@ $('settings-form').addEventListener('submit', async event => {
 });
 $('person-form').addEventListener('submit', async event => { event.preventDefault(); if (await mutate('/api/people', { studentId: $('student-id').value.trim(), label: $('student-label').value.trim() }, '학생을 추가했습니다.')) $('person-form').reset(); });
 for (const id of ['people-search', 'people-filter']) $(id).addEventListener('input', () => { if (current) renderPeople(current); });
-$('bulk-people').addEventListener('input', () => { previewPeople = null; $('bulk-save').disabled = true; $('bulk-result').textContent = ''; });
-$('bulk-preview').addEventListener('click', async () => {
-    previewPeople = null; $('bulk-save').disabled = true;
+function clearBulkPreview() { previewPeople = null; $('bulk-save').disabled = true; $('bulk-result').textContent = ''; }
+function bulkEntries() {
+    return [...$('bulk-rows').children].map(row => ({ studentId: row.querySelector('.bulk-id').value.trim(), label: row.querySelector('.bulk-label').value.trim() })).filter(p => p.studentId || p.label);
+}
+function labelBulkRows() {
+    [...$('bulk-rows').children].forEach((row, index) => {
+        row.querySelector('.bulk-id').setAttribute('aria-label', `학생 ID ${index + 1}`);
+        row.querySelector('.bulk-label').setAttribute('aria-label', `이름/표시 이름 ${index + 1}`);
+        row.querySelector('button').setAttribute('aria-label', `입력 행 ${index + 1} 삭제`);
+    });
+}
+function addBulkRow(person = {}) {
+    if ($('bulk-rows').children.length >= 200) { toast('한 번에 최대 200명까지 입력할 수 있습니다.'); return; }
+    const row = document.createElement('tr');
+    for (const [key, className, placeholder, maxLength] of [['studentId', 'bulk-id', '예: S001', 64], ['label', 'bulk-label', '이름 또는 표시 이름', 40]]) {
+        const input = Object.assign(document.createElement('input'), { type: 'text', className, placeholder, maxLength, value: person[key] ?? '', autocomplete: 'off' });
+        if (key === 'studentId') { input.pattern = '[A-Za-z0-9][A-Za-z0-9_-]*'; input.spellcheck = false; }
+        input.addEventListener('input', clearBulkPreview);
+        const cell = document.createElement('td'); cell.append(input); row.append(cell);
+    }
+    const cell = document.createElement('td'); cell.append(button('행 삭제', () => { row.remove(); if (!$('bulk-rows').children.length) addBulkRow(); labelBulkRows(); clearBulkPreview(); }, 'text-button'));
+    row.append(cell); $('bulk-rows').append(row); labelBulkRows(); clearBulkPreview();
+}
+$('bulk-add-row').addEventListener('click', () => addBulkRow());
+$('bulk-load-paste').addEventListener('click', () => {
     const raw = $('bulk-people').value;
     const lines = raw.replace(/^\uFEFF/, '').split(/\r?\n/).filter(line => line.trim());
     const people = [];
     for (let index = 0; index < lines.length; index++) {
         const columns = lines[index].split(lines[index].includes('\t') ? '\t' : ',');
-        if (index === 0 && ['학생 ID', 'studentId'].includes(columns[0]?.trim()) && ['표시 이름', 'label'].includes(columns[1]?.trim())) continue;
+        if (index === 0 && ['학생 ID', 'studentId'].includes(columns[0]?.trim()) && ['표시 이름', '이름', '이름/표시 이름', 'label'].includes(columns[1]?.trim())) continue;
         if (columns.length !== 2) { $('bulk-result').textContent = `${index + 1}줄: 학생 ID와 표시 이름 두 열만 붙여넣어주세요.`; return; }
         people.push({ studentId: columns[0].trim(), label: columns[1].trim() });
     }
+    if (!people.length || people.length > 200) { $('bulk-result').textContent = '한 번에 1~200명을 붙여넣어주세요.'; return; }
+    $('bulk-rows').replaceChildren(); people.forEach(addBulkRow); $('bulk-people').value = '';
+    $('bulk-result').textContent = `${people.length}명을 입력칸에 불러왔습니다. 수정 후 명단 확인을 눌러주세요.`;
+});
+$('bulk-preview').addEventListener('click', async () => {
+    clearBulkPreview(); const people = bulkEntries();
+    const raw = JSON.stringify(people);
     const reply = await mutate('/api/people/import', { people, previewOnly: true });
-    if (raw !== $('bulk-people').value) return;
+    if (raw !== JSON.stringify(bulkEntries())) return;
     if (reply) { previewPeople = people; $('bulk-result').textContent = `${reply.result.count}명 확인 완료. 내용을 검토한 뒤 ‘확인한 명단 추가’를 누르세요. 지문은 아직 등록되지 않습니다.`; $('bulk-save').disabled = false; }
     else $('bulk-result').textContent = '명단을 추가하지 않았습니다. 입력 내용과 중복 ID를 확인해주세요.';
 });
@@ -249,7 +301,7 @@ $('bulk-save').addEventListener('click', async () => {
     const people = previewPeople;
     const reply = await mutate('/api/people/import', { people, previewOnly: false });
     previewPeople = null; $('bulk-save').disabled = true;
-    if (reply) { $('bulk-people').value = ''; $('bulk-result').textContent = `${reply.result.count}명을 추가했습니다. 학생별 ‘지문 등록’을 진행해주세요.`; }
+    if (reply) { $('bulk-people').value = ''; $('bulk-rows').replaceChildren(); addBulkRow(); $('bulk-result').textContent = `${reply.result.count}명을 추가했습니다. 학생별 ‘지문 등록’을 진행해주세요.`; }
     else $('bulk-result').textContent = '명단을 추가하지 않았습니다. 다시 확인해주세요.';
 });
 $('connect-device').addEventListener('click', async () => {
@@ -272,4 +324,4 @@ $('enroll-cancel').addEventListener('click', () => mutate('/api/device/cancel', 
 $('enroll-done').addEventListener('click', () => { $('enroll-dialog').close(); activeJobId = null; });
 $('enroll-dialog').addEventListener('cancel', event => { if (current?.device.job?.id === activeJobId && current.device.job.status === 'running') { event.preventDefault(); toast('등록 취소 버튼으로 센서 정리를 완료해주세요.'); } });
 setInterval(() => { if (clockAnchor) { const time = clockAnchor.time + performance.now() - clockAnchor.tick; $('real-clock').textContent = koreaTime(time); $('real-date').textContent = koreaDate(time); } }, 250);
-boot(); setInterval(refresh, 1000);
+addBulkRow(); boot(); setInterval(refresh, 1000);

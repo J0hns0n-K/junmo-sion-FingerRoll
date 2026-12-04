@@ -1,0 +1,70 @@
+{
+  "dateAsiaSeoul": "2026-12-04",
+  "recordedAtUtc": "2026-12-04T10:23:39.503Z",
+  "baseRevision": "e46682f83afb4bd2a8e3d74eadd067c096f052e0",
+  "operator": "AI assistant",
+  "sourceSha256": {
+    "src/live-store.mjs": "50d08aa16257489e59596de7ec173d63a5caa95f6cd93e1102ae9f30ed281a71",
+    "src/live-server.mjs": "6cbd513ec5ffeb5b10af44fa14ff8d68234bcd97dfd806192b5bc70a6a4b625b",
+    "web-live/app.js": "443ab08bb34be8b77d4b81123e0a597138319fca2fe7de9c321f14935a83a776",
+    "web-live/index.html": "703bb0fc3b800e81aa9eedcfa961785a55ec9f048bd00604f210a64895f8a8e3",
+    "web-live/style.css": "d788d91384bab8220a1c652cdb1312090f456b24c04f940d4923e6c939f97fd0",
+    "test/live-server.test.mjs": "a45cf563fd338dd5a89dcfdd43c302108753b913c4d9ed326f49f3b2715d578f",
+    "scripts/live-ui-verification.mjs": "107639a09b251f7930bdbedd22ab761a9539128907cfc12c6ee03a354a2c276e"
+  },
+  "command": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "practice/task-001a.test.mjs",
+    "practice/task-001a.validation.test.mjs",
+    "test/daily-attendance.test.mjs",
+    "test/demo-server.test.mjs",
+    "test/live-server.test.mjs",
+    "test/notification-preview.test.mjs",
+    "test/persistent-demo.test.mjs",
+    "test/roster.test.mjs",
+    "test/synthetic-scan-client.test.mjs"
+  ],
+  "software": {
+    "tests": 194,
+    "passed": 194,
+    "failed": 0,
+    "newTests": 6,
+    "syntheticOnly": true
+  },
+  "browser": {
+    "separateQaDatabase": true,
+    "fakeTransport": true,
+    "observed": [
+      "Attendance row removal changes summary and day-list counts consistently",
+      "Deleted person appears in recoverable list and restores",
+      "Individual ID and name fields accept two people, preview and save both",
+      "Single and batch ID placeholders use S001",
+      "Unknown-fingerprint event shows a warning toast at top 20px / left 20px",
+      "Toast transition durations 0.38s / 0.25s; after timeout visibility hidden and transform off-screen"
+    ],
+    "noticeHideTransform": "matrix(1, 0, 0, 1, -508.231, 0)",
+    "realFingerprintCapture": false
+  },
+  "loginIsolation": {
+    "issue": "Local UI fixture and live app originally shared a host-wide cookie name despite different ports",
+    "change": "Port-specific cookie names; sessions and logout remain isolated",
+    "regressionTestPassed": true
+  },
+  "runtime": {
+    "localPrivateSnapshotTakenBeforeMigration": true,
+    "originalPeopleAttendanceReviewsMappingsOperationsAndMembershipComparedEqual": true,
+    "migrationApplied": true,
+    "administratorPreserved": true,
+    "httpStatus": 200,
+    "realPeopleOrFingerprintsDeleted": false
+  },
+  "limitations": [
+    "Browser tests use only synthetic people and simulated device responses",
+    "No actual student or sensor deletion/restore was performed",
+    "Recoverable roster removal retains original attendance and audit data; not permanent privacy erasure",
+    "No new school deployment, external access or recognition accuracy claim"
+  ],
+  "privacy": "No original screenshots, student identities, real scan times, mapping, biometric templates, consent or credentials included"
+}

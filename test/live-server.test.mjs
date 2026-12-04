@@ -71,7 +71,7 @@ async function fixture(t, { initialTime = '2026-12-03T18:24:00+09:00', setup = t
         cookie = response.headers.get('set-cookie').split(';')[0]; csrf = (await response.json()).csrf;
     }
     if (setup) { await login(); await post('/api/policy', policy); }
-    return { ...app, folder, transport, post, get, login, state: async date => (await get('/api/state' + (date ? '?date=' + date : ''))).json(),
+    return { ...app, folder, transport, post, get, login, sessionCookie: () => cookie, state: async date => (await get('/api/state' + (date ? '?date=' + date : ''))).json(),
         add: id => post('/api/people', { studentId: id, label: '검증용 ' + id }),
         setTime: value => { time = Date.parse(value); }, advance: ms => { time += ms; } };
 }
@@ -338,6 +338,105 @@ test('remote access is opt-in and refuses unconfigured or non-HTTPS destinations
         await assert.rejects(startLiveServer({ databasePath: join(f.folder, 'invalid.sqlite'), publicOrigin }));
     }
     await assert.rejects(startLiveServer({ databasePath: join(f.folder, 'unconfigured.sqlite'), publicOrigin: 'https://attendance.example.test' }), /管理|管理者|관리자/);
+});
+
+test('roster deletion hides today only and restoration retains first attendance, reasons and historical membership', async t => {
+    const f = await fixture(t); await f.add('T001');
+    await f.post('/api/manual', { studentId: 'T001', reason: 'staff_confirmed' });
+    f.setTime('2026-12-04T18:26:00+09:00'); await f.login('/api/login');
+    await f.post('/api/manual', { studentId: 'T001', reason: 'staff_confirmed' });
+    await f.post('/api/review', { attendanceDate: '2026-12-04', studentId: 'T001', action: 'confirm_reason', reasonCode: 'outing_return', expectedReviewId: 0 });
+    const original = (await f.state()).summary.rows[0];
+    const action = action => f.post('/api/people/roster', { studentId: 'T001', confirmation: 'T001', action });
+    assert.equal((await action('delete')).status, 200);
+    const removed = await f.state();
+    assert.equal(removed.summary.counts.expected, 0); assert.equal(removed.summary.counts.recorded, 0);
+    assert.equal(removed.journals[0].expected, 0); assert.equal(removed.journals[0].recorded, 0);
+    assert.equal(removed.people[0].active, 0);
+    assert.equal((await f.state('2026-12-03')).summary.counts.recorded, 1);
+    assert.equal((await f.post('/api/manual', { studentId: 'T001', reason: 'staff_confirmed' })).status, 400);
+    assert.equal((await action('restore')).status, 200);
+    const restored = (await f.state()).summary.rows[0];
+    assert.equal(restored.firstRecognizedAt, original.firstRecognizedAt); assert.equal(restored.reasonConfirmed, true);
+    f.advance(60000); await f.post('/api/manual', { studentId: 'T001', reason: 'staff_confirmed' });
+    assert.equal((await f.state()).summary.rows[0].firstRecognizedAt, original.firstRecognizedAt);
+});
+
+test('old inactive roster members can be removed and unrecorded removals stay absent from future rosters', async t => {
+    const f = await fixture(t); await f.add('T001');
+    await f.post('/api/people/deactivate', { studentId: 'T001' });
+    assert.equal((await f.state()).summary.rows.length, 1);
+    assert.equal((await f.post('/api/people/roster', { studentId: 'T001', confirmation: 'T001', action: 'delete' })).status, 200);
+    assert.equal((await f.state()).summary.rows.length, 0);
+    f.setTime('2026-12-04T12:00:00+09:00'); await f.login('/api/login');
+    assert.equal((await f.state()).summary.rows.length, 0);
+    assert.equal((await f.post('/api/people/roster', { studentId: 'T001', confirmation: 'T001', action: 'restore' })).status, 200);
+    assert.equal((await f.state()).summary.counts.recorded, 0);
+    assert.equal((await f.state('2026-12-03')).summary.rows.length, 0);
+});
+
+test('roster deletion requires actual fingerprint cleanup and refuses pending or active device work', async t => {
+    const f = await fixture(t); await enroll(f);
+    const remove = () => f.post('/api/people/roster', { studentId: 'T001', confirmation: 'T001', action: 'delete' });
+    assert.equal((await remove()).status, 409);
+    f.transport.deletionError = true;
+    await f.post('/api/fingerprints/delete', { studentId: 'T001', confirmation: 'T001' });
+    await until(f.state, s => s.device.job?.status !== 'running');
+    assert.equal((await remove()).status, 409);
+    f.transport.deletionError = false;
+    await f.post('/api/fingerprints/delete', { studentId: 'T001', confirmation: 'T001' });
+    await until(f.state, s => s.device.job?.status !== 'running');
+    assert.equal((await remove()).status, 200);
+    assert.equal((await f.state()).summary.rows.length, 0);
+    await f.add('T002'); f.transport.waitEnrollment = true;
+    await f.post('/api/fingerprints/enroll', { studentId: 'T002', consentConfirmed: true });
+    assert.equal((await f.post('/api/people/roster', { studentId: 'T001', confirmation: 'T001', action: 'restore' })).status, 409);
+    await f.post('/api/device/cancel', {}); await until(f.state, s => s.device.job?.status !== 'running');
+});
+
+test('roster changes enforce authentication, confirmation, CSRF and journal boundaries', async t => {
+    const f = await fixture(t); await f.add('T001');
+    const body = { studentId: 'T001', confirmation: 'T001', action: 'delete' };
+    assert.equal((await f.post('/api/people/roster', body, { Cookie: '' })).status, 401);
+    assert.equal((await f.post('/api/people/roster', body, { 'X-FingerRoll-CSRF': 'wrong' })).status, 403);
+    assert.equal((await f.post('/api/people/roster', { ...body, confirmation: 'OTHER' })).status, 400);
+    assert.equal((await f.post('/api/people/roster', { ...body, action: 'purge' })).status, 400);
+    const j = (await f.state()).selectedJournal;
+    await f.post('/api/journals', { date: j.day, revision: j.revision, action: 'trash', confirmation: j.day });
+    assert.equal((await f.post('/api/people/roster', body)).status, 409);
+    assert.equal(f.store.people()[0].active, 1);
+});
+
+test('legacy three-column journal membership migrates without losing snapshots or breaking new imports', async t => {
+    const folder = await mkdtemp(join(tmpdir(), 'fingerroll-live-test-')); const path = join(folder, 'legacy.sqlite');
+    const raw = new DatabaseSync(path);
+    raw.exec(`CREATE TABLE people(id TEXT PRIMARY KEY,label TEXT NOT NULL,active INTEGER NOT NULL,created_at TEXT NOT NULL) STRICT;
+        CREATE TABLE journals(day TEXT PRIMARY KEY,state TEXT NOT NULL DEFAULT 'active',revision INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL) STRICT;
+        CREATE TABLE journal_members(day TEXT NOT NULL,student_id TEXT NOT NULL,label TEXT NOT NULL,PRIMARY KEY(day,student_id)) STRICT;
+        INSERT INTO people VALUES('T001','검증 기존 학생',1,'2026-12-04T00:00:00Z');
+        INSERT INTO journals(day,updated_at) VALUES('2026-12-04','2026-12-04T00:00:00Z');
+        INSERT INTO journal_members VALUES('2026-12-04','T001','검증 기존 학생');`); raw.close();
+    const store = openLiveStore(path, () => Date.parse('2026-12-04T12:00:00+09:00'));
+    t.after(async () => { store.close(); await removeFixtureDirectory(folder); });
+    store.savePolicy(policy, 'QA');
+    assert.equal(store.summary().rows[0].label, '검증 기존 학생');
+    store.addPerson('T002', '검증 새 학생', 'QA');
+    store.importPeople([{ studentId: 'T003', label: '검증 일괄 추가' }], 'QA', false);
+    assert.equal(store.summary().rows.length, 3);
+    store.changePersonRoster('T001', 'delete', 'QA'); assert.equal(store.summary().rows.length, 2);
+    store.changePersonRoster('T001', 'restore', 'QA'); assert.equal(store.summary().rows.length, 3);
+});
+
+test('different local ports keep separate login cookies and logout affects only its own site', async t => {
+    const first = await fixture(t), second = await fixture(t);
+    const cookie1 = first.sessionCookie(), cookie2 = second.sessionCookie();
+    assert.notEqual(cookie1.split('=')[0], cookie2.split('=')[0]);
+    const cookieJar = cookie1 + '; ' + cookie2;
+    for (const app of [first, second]) assert.equal((await fetch(app.url + '/api/state', { headers: { Cookie: cookieJar } })).status, 200);
+    const response = await first.post('/api/logout', {});
+    assert.equal(response.status, 200); assert.ok(response.headers.get('set-cookie').startsWith(cookie1.split('=')[0] + '='));
+    assert.equal((await fetch(second.url + '/api/state', { headers: { Cookie: cookieJar } })).status, 200);
+    assert.equal((await fetch(first.url + '/api/state', { headers: { Cookie: cookieJar } })).status, 401);
 });
 
 test('a server restart retains the administrator, roster, policy and original dated attendance', async t => {

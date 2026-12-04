@@ -8,6 +8,7 @@ const folder = new URL('../local/live-site-01/browser/', import.meta.url);
 await mkdir(folder, { recursive: true });
 const day = koreanContext(Date.now()).attendanceDate;
 let seedTime = Date.parse(day + 'T18:24:00+09:00');
+let emitUnknownOnce = process.argv.includes('--unknown-once'); // Synthetic UI notice check only.
 const transport = {
     ready: null, slots: [],
     async connect() { return this.ready = { deviceKey: 'aaaaaaaa22222222', capacity: 16, slots: [...this.slots] }; },
@@ -16,7 +17,7 @@ const transport = {
         if (op === 'inventory') return { slots: [...this.slots], capacity: 16 };
         if (op === 'enroll') { progress?.('place_first'); await new Promise(resolve => setTimeout(resolve, 800)); progress?.('place_second'); await new Promise(resolve => setTimeout(resolve, 800)); this.slots.push(slot); return { stored: true, slot, slots: [...this.slots] }; }
         if (op === 'delete') { this.slots = this.slots.filter(n => n !== slot); return { deleted: true, slots: [...this.slots] }; }
-        if (op === 'scan') return { kind: 'ready' };
+        if (op === 'scan') { if (emitUnknownOnce) { emitUnknownOnce = false; return { kind: 'unknown' }; } return { kind: 'ready' }; }
         return {};
     },
 };

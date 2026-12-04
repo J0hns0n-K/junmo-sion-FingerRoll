@@ -16,6 +16,7 @@ export function openLiveStore(path, now = Date.now) {
       CREATE TABLE IF NOT EXISTS journal_members(day TEXT NOT NULL,student_id TEXT NOT NULL,label TEXT NOT NULL,PRIMARY KEY(day,student_id)) STRICT;
       CREATE TABLE IF NOT EXISTS fingerprints(student_id TEXT PRIMARY KEY,device_key TEXT NOT NULL,slot INTEGER NOT NULL,state TEXT NOT NULL,created_at TEXT NOT NULL,expires_at TEXT NOT NULL,UNIQUE(device_key,slot)) STRICT;
       CREATE TABLE IF NOT EXISTS operations(id INTEGER PRIMARY KEY,at TEXT NOT NULL,actor TEXT NOT NULL,kind TEXT NOT NULL,day TEXT,student_id TEXT,detail TEXT) STRICT;`);
+    if (!db.prepare('PRAGMA table_info(journal_members)').all().some(column => column.name === 'removed_at')) db.exec('ALTER TABLE journal_members ADD COLUMN removed_at TEXT');
     const timestamp = () => new Date(now()).toISOString();
     const today = () => koreanContext(now()).attendanceDate;
     const getSetting = key => { const row = db.prepare('SELECT value FROM live_settings WHERE key=?').get(key); return row ? JSON.parse(row.value) : null; };
@@ -29,7 +30,7 @@ export function openLiveStore(path, now = Date.now) {
         const day = today();
         if (!journal(day)) transaction(() => {
             db.prepare('INSERT INTO journals(day,updated_at) VALUES(?,?)').run(day, timestamp());
-            db.prepare('INSERT INTO journal_members SELECT ?,id,label FROM people WHERE active=1').run(day);
+            db.prepare('INSERT INTO journal_members(day,student_id,label) SELECT ?,id,label FROM people WHERE active=1').run(day);
         });
         return day;
     }
@@ -80,7 +81,7 @@ export function openLiveStore(path, now = Date.now) {
             transaction(() => {
                 if (db.prepare('SELECT 1 FROM people WHERE id=?').get(id)) fail('이미 사용한 ID입니다. 다른 ID를 입력해주세요.');
                 db.prepare('INSERT INTO people VALUES(?,?,1,?)').run(id, label.trim(), timestamp());
-                db.prepare('INSERT INTO journal_members VALUES(?,?,?)').run(day, id, label.trim());
+                db.prepare('INSERT INTO journal_members(day,student_id,label) VALUES(?,?,?)').run(day, id, label.trim());
                 touch(day); audit(actor, 'person_added', day, id);
             });
         },
@@ -96,13 +97,33 @@ export function openLiveStore(path, now = Date.now) {
             return transaction(() => {
                 requireActive(day); validateExisting();
                 const person = db.prepare('INSERT INTO people VALUES(?,?,1,?)');
-                const member = db.prepare('INSERT INTO journal_members VALUES(?,?,?)');
+                const member = db.prepare('INSERT INTO journal_members(day,student_id,label) VALUES(?,?,?)');
                 for (const entry of entries) {
                     person.run(entry.studentId, entry.label, timestamp()); member.run(day, entry.studentId, entry.label);
                     audit(actor, 'person_added', day, entry.studentId);
                 }
                 touch(day);
                 return { preview: false, count: entries.length };
+            });
+        },
+        changePersonRoster(id, action, actor) {
+            requirePolicy(); validateStudentId(id);
+            if (!['delete', 'restore'].includes(action)) fail('명단 작업을 확인해주세요.');
+            const day = ensureToday();
+            return transaction(() => {
+                requireActive(day);
+                const person = db.prepare('SELECT * FROM people WHERE id=?').get(id);
+                if (!person) fail('학생 ID를 확인해주세요.');
+                if (action === 'delete') {
+                    if (db.prepare('SELECT 1 FROM fingerprints WHERE student_id=?').get(id)) fail('지문 삭제 또는 센서 기록 정리를 먼저 완료해주세요.', 'FINGERPRINT_EXISTS', 409);
+                    db.prepare('UPDATE people SET active=0 WHERE id=?').run(id);
+                    db.prepare('UPDATE journal_members SET removed_at=? WHERE day=? AND student_id=? AND removed_at IS NULL').run(timestamp(), day, id);
+                } else {
+                    db.prepare('UPDATE people SET active=1 WHERE id=?').run(id);
+                    db.prepare('INSERT INTO journal_members(day,student_id,label) VALUES(?,?,?) ON CONFLICT(day,student_id) DO UPDATE SET removed_at=NULL').run(day, id, person.label);
+                }
+                touch(day); audit(actor, 'person_roster_' + action, day, id);
+                return { action };
             });
         },
         deactivate(id, actor) {
@@ -113,13 +134,13 @@ export function openLiveStore(path, now = Date.now) {
         listJournals(state = 'active') {
             ensureToday();
             return db.prepare(`SELECT j.day,j.state,j.revision,j.updated_at AS updatedAt,
-                (SELECT count(*) FROM daily_attendance d WHERE d.attendance_date=j.day) AS recorded,
-                (SELECT count(*) FROM journal_members m WHERE m.day=j.day) AS expected
+                (SELECT count(*) FROM daily_attendance d JOIN journal_members m ON m.day=d.attendance_date AND m.student_id=d.student_id WHERE d.attendance_date=j.day AND m.removed_at IS NULL) AS recorded,
+                (SELECT count(*) FROM journal_members m WHERE m.day=j.day AND m.removed_at IS NULL) AS expected
                 FROM journals j WHERE j.state=? ORDER BY day DESC`).all(state);
         },
         summary(day = ensureToday()) {
             requireActive(day);
-            const members = db.prepare('SELECT student_id AS studentId,label FROM journal_members WHERE day=? ORDER BY student_id').all(day);
+            const members = db.prepare('SELECT student_id AS studentId,label FROM journal_members WHERE day=? AND removed_at IS NULL ORDER BY student_id').all(day);
             const current = timestamp();
             const asOf = day === today() ? current : new Date(Date.parse(day + 'T23:59:59.999+09:00')).toISOString();
             const snapshot = attendance.getRosterSummary({ attendanceDate: day, expectedStudentIds: members.map(p => p.studentId), asOf }, { reviewAsOf: current });
@@ -136,7 +157,7 @@ export function openLiveStore(path, now = Date.now) {
         },
         review(input, actor) {
             requireActive(input.attendanceDate);
-            if (!db.prepare('SELECT 1 FROM journal_members WHERE day=? AND student_id=?').get(input.attendanceDate, input.studentId)) fail('해당 날짜 명단의 학생이 아닙니다.');
+            if (!db.prepare('SELECT 1 FROM journal_members WHERE day=? AND student_id=? AND removed_at IS NULL').get(input.attendanceDate, input.studentId)) fail('해당 날짜 명단의 학생이 아닙니다.');
             const result = attendance.recordReview({ ...input, reviewerId: actor, reviewedAt: timestamp() });
             touch(input.attendanceDate); audit(actor, 'review', input.attendanceDate, input.studentId, input.action); return result;
         },

@@ -26,9 +26,9 @@ export async function startLiveServer({ databasePath, port = 0, now = Date.now, 
     const device = createDeviceManager(store, { transport, now });
     const files = new Map(await Promise.all([...assets].map(async ([route, [file, type]]) => [route, { type, body: await readFile(new URL('../web-live/' + file, import.meta.url)) }])));
     const sessions = new Map(), setupCsrf = randomBytes(24).toString('hex');
-    let origin, attempts = [], closing = false;
+    let origin, cookieName, attempts = [], closing = false;
     function session(request, requestOrigin) {
-        const token = /(?:^|;\s*)fr_session=([a-f0-9]{64})(?:;|$)/.exec(request.headers.cookie ?? '')?.[1];
+        const token = new RegExp(`(?:^|;\\s*)${cookieName}=([a-f0-9]{64})(?:;|$)`).exec(request.headers.cookie ?? '')?.[1];
         const value = sessions.get(token);
         if (!value || value.expires <= now()) { sessions.delete(token); return null; }
         if (value.origin !== requestOrigin) return null;
@@ -37,7 +37,7 @@ export async function startLiveServer({ databasePath, port = 0, now = Date.now, 
     function newSession(requestOrigin) {
         const token = randomBytes(32).toString('hex'), csrf = randomBytes(24).toString('hex');
         sessions.set(token, { csrf, actor: 'ADMIN', origin: requestOrigin, expires: now() + 8 * 3600000 });
-        return { csrf, cookie: `fr_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${requestOrigin === publicOrigin ? '; Secure' : ''}` };
+        return { csrf, cookie: `${cookieName}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${requestOrigin === publicOrigin ? '; Secure' : ''}` };
     }
     function state(date) {
         const today = store.ensureToday();
@@ -94,11 +94,16 @@ export async function startLiveServer({ databasePath, port = 0, now = Date.now, 
             const actor = auth.actor;
             let result;
             switch (url.pathname) {
-                case '/api/logout': fields(body, []); sessions.delete(auth.token); return send(200, { loggedOut: true }, undefined, { 'Set-Cookie': 'fr_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
+                case '/api/logout': fields(body, []); sessions.delete(auth.token); return send(200, { loggedOut: true }, undefined, { 'Set-Cookie': `${cookieName}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${requestOrigin === publicOrigin ? '; Secure' : ''}` });
                 case '/api/policy': fields(body, ['responsibleRole', 'retentionDays', 'approvalConfirmed', 'separateConsent', 'alternativeAttendance', 'restrictedAccess', 'deletionProcedure']); result = store.savePolicy(body, actor); break;
                 case '/api/people': fields(body, ['studentId', 'label']); store.addPerson(body.studentId, body.label, actor); break;
                 case '/api/people/import': fields(body, ['people', 'previewOnly']); if (typeof body.previewOnly !== 'boolean') fail('명단 확인 단계를 선택해주세요.'); result = store.importPeople(body.people, actor, body.previewOnly); break;
                 case '/api/people/deactivate': fields(body, ['studentId']); store.deactivate(body.studentId, actor); break;
+                case '/api/people/roster':
+                    fields(body, ['studentId', 'confirmation', 'action']);
+                    if (body.confirmation !== body.studentId) fail('대상 학생 ID를 정확히 입력해주세요.');
+                    if (device.state().busy) fail('센서 작업이 끝난 뒤 명단을 처리해주세요.', 409);
+                    result = store.changePersonRoster(body.studentId, body.action, actor); break;
                 case '/api/manual':
                     fields(body, ['studentId', 'reason']);
                     if (!['sensor_unavailable', 'consent_alternative', 'staff_confirmed'].includes(body.reason)) fail('수기 확인 사유를 선택해주세요.');
@@ -126,7 +131,7 @@ export async function startLiveServer({ databasePath, port = 0, now = Date.now, 
         }
     });
     server.requestTimeout = 60000; server.headersTimeout = 10000;
-    try { await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); }); origin = `http://127.0.0.1:${server.address().port}`; }
+    try { await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); }); cookieName = `fr_session_p${server.address().port}`; origin = `http://127.0.0.1:${server.address().port}`; }
     catch (error) { await device.close(); store.close(); throw error; }
     return { url: origin, store, device, async close() { if (closing) return; closing = true; await device.close(); await new Promise(resolve => server.close(resolve)); store.close(); sessions.clear(); } };
 }
