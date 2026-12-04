@@ -6,6 +6,22 @@ import { tmpdir } from 'node:os';
 import { join, resolve, dirname, basename } from 'node:path';
 import { startLiveServer } from '../src/live-server.mjs';
 import { DatabaseSync } from 'node:sqlite';
+import { openLiveStore } from '../src/live-store.mjs';
+import { request as httpRequest } from 'node:http';
+// fetch normalizes Host; use an actual HTTP request when testing proxy Host validation.
+async function wireFetch(url, { method = 'GET', headers = {}, body } = {}) {
+    return new Promise((resolve, reject) => {
+        const request = httpRequest(url, { method, headers }, response => {
+            const chunks = []; response.on('data', chunk => chunks.push(chunk)); response.on('error', reject);
+            response.on('end', () => {
+                const resultHeaders = new Headers();
+                for (const [key, values] of Object.entries(response.headers)) for (const value of Array.isArray(values) ? values : [values]) if (value !== undefined) resultHeaders.append(key, value);
+                resolve(new Response(Buffer.concat(chunks), { status: response.statusCode, headers: resultHeaders }));
+            });
+        });
+        request.on('error', reject); request.end(body);
+    });
+}
 const fixturePassword = 'Synthetic-fixture-password-2026'; // Public test fixture, not a live credential.
 const policy = { responsibleRole: '검증용 담당 역할', retentionDays: 30, approvalConfirmed: true, separateConsent: true,
     alternativeAttendance: true, restrictedAccess: true, deletionProcedure: true };
@@ -234,6 +250,96 @@ test('a deleted current journal cannot restart sensor capture until restored', a
     assert.equal(response.status, 400); assert.match((await response.json()).error, /복원/);
     assert.equal(f.transport.calls.some(call => call.op === 'scan'), false);
 });
+test('batch roster preview changes nothing and commit adds only current-day unregistered members', async t => {
+    const f = await fixture(t); await f.add('T001');
+    f.setTime('2026-12-04T10:00:00+09:00'); await f.login('/api/login');
+    const people = [{ studentId: 'T002', label: '검증 두 번째' }, { studentId: 'T003', label: '검증 세 번째' }];
+    const before = await f.state();
+    const preview = await f.post('/api/people/import', { people, previewOnly: true });
+    assert.equal(preview.status, 200); assert.equal((await preview.json()).result.count, 2);
+    assert.equal((await f.state()).people.length, before.people.length);
+    assert.equal((await f.state()).selectedJournal.revision, before.selectedJournal.revision);
+    assert.equal((await f.post('/api/people/import', { people, previewOnly: false })).status, 200);
+    const after = await f.state();
+    assert.equal(after.people.length, 3); assert.equal(after.summary.counts.recorded, 0);
+    assert.equal(after.summary.counts.expected, 3);
+    assert.equal(after.people.every(p => p.fingerprint === null), true);
+    assert.equal((await f.state('2026-12-03')).summary.counts.expected, 1);
+    assert.equal(f.transport.calls.length, 0);
+});
+
+test('batch import rejects duplicate, stale, invalid and oversized lists atomically', async t => {
+    const f = await fixture(t); await f.add('T001');
+    for (const people of [[], Array.from({ length: 201 }, (_, n) => ({ studentId: 'B' + n, label: '검증' })),
+        [{ studentId: 'T002', label: '검증' }, { studentId: 'T002', label: '중복' }],
+        [{ studentId: 'T002', label: '검증' }, { studentId: 'T001', label: '기존 ID' }],
+        [{ studentId: 'T002', label: '검증' }, { studentId: '../bad', label: '잘못된 ID' }],
+        [{ studentId: 'T002', label: '검증', consentConfirmed: true }],
+        [{ studentId: 'T002', label: '줄\n바꿈' }]]) {
+        const response = await f.post('/api/people/import', { people, previewOnly: false });
+        assert.ok(response.status >= 400);
+        assert.equal((await f.state()).people.length, 1);
+    }
+    const people = [{ studentId: 'T002', label: '검증' }];
+    assert.equal((await f.post('/api/people/import', { people, previewOnly: true })).status, 200);
+    await f.add('T002');
+    assert.equal((await f.post('/api/people/import', { people, previewOnly: false })).status, 409);
+    assert.equal((await f.state()).people.length, 2);
+});
+
+test('batch import enforces login, CSRF, policy and active-journal boundaries', async t => {
+    const f = await fixture(t, { setup: false });
+    const body = { people: [{ studentId: 'T001', label: '검증' }], previewOnly: false };
+    assert.equal((await f.post('/api/people/import', body)).status, 401);
+    await f.login();
+    assert.equal((await f.post('/api/people/import', body)).status, 409);
+    await f.post('/api/policy', policy);
+    assert.equal((await f.post('/api/people/import', body, { 'X-FingerRoll-CSRF': 'wrong' })).status, 403);
+    const j = (await f.state()).selectedJournal;
+    await f.post('/api/journals', { date: j.day, revision: j.revision, action: 'trash', confirmation: j.day });
+    assert.equal((await f.post('/api/people/import', body)).status, 409);
+    assert.equal(f.store.people().length, 0);
+});
+
+test('explicit HTTPS reverse-proxy origin retains authentication and CSRF with secure origin-bound sessions', async t => {
+    const folder = await mkdtemp(join(tmpdir(), 'fingerroll-live-test-'));
+    const path = join(folder, 'proxy.sqlite');
+    const seed = openLiveStore(path); seed.setupAdmin(fixturePassword); seed.savePolicy(policy, 'QA'); seed.close();
+    const remote = 'https://attendance.example.test';
+    const app = await startLiveServer({ databasePath: path, publicOrigin: remote, transport: new FakeTransport() });
+    t.after(async () => { await app.close(); await removeFixtureDirectory(folder); });
+    const headers = { Host: 'attendance.example.test', 'X-Forwarded-Proto': 'https' };
+    const request = (route, extra = {}) => wireFetch(app.url + route, { ...extra, headers: { ...headers, ...extra.headers } });
+    assert.equal((await wireFetch(app.url + '/api/bootstrap', { headers: { Host: 'rogue.example.test' } })).status, 403);
+    assert.equal((await request('/api/bootstrap', { headers: { 'X-Forwarded-Proto': 'http' } })).status, 403);
+    assert.equal((await request('/api/state')).status, 401);
+    const bootstrap = await (await request('/api/bootstrap')).json();
+    assert.equal(bootstrap.remoteAccess, true);
+    const login = await request('/api/login', { method: 'POST', headers: { Origin: remote, 'Content-Type': 'application/json', 'X-FingerRoll-CSRF': bootstrap.csrf }, body: JSON.stringify({ password: fixturePassword }) });
+    assert.equal(login.status, 200);
+    const cookie = login.headers.get('set-cookie');
+    assert.match(cookie, /; Secure/); assert.match(cookie, /HttpOnly/); assert.match(cookie, /SameSite=Strict/);
+    const csrf = (await login.json()).csrf;
+    assert.equal((await request('/api/state', { headers: { Cookie: cookie.split(';')[0] } })).status, 200);
+    assert.equal((await fetch(app.url + '/api/state', { headers: { Cookie: cookie.split(';')[0] } })).status, 401);
+    const wrongOrigin = await request('/api/people', { method: 'POST', headers: { Cookie: cookie.split(';')[0], Origin: 'https://rogue.example.test', 'Content-Type': 'application/json', 'X-FingerRoll-CSRF': csrf }, body: '{}' });
+    assert.equal(wrongOrigin.status, 403);
+    const noCsrf = await request('/api/people', { method: 'POST', headers: { Cookie: cookie.split(';')[0], Origin: remote, 'Content-Type': 'application/json' }, body: '{}' });
+    assert.equal(noCsrf.status, 403);
+    assert.match((await request('/')).headers.get('x-robots-tag'), /noindex/);
+    assert.equal(await (await request('/robots.txt')).text(), 'User-agent: *\nDisallow: /\n');
+    assert.equal((await fetch(app.url + '/api/bootstrap')).status, 200);
+});
+
+test('remote access is opt-in and refuses unconfigured or non-HTTPS destinations', async t => {
+    const f = await fixture(t);
+    assert.equal((await wireFetch(f.url + '/api/bootstrap', { headers: { Host: 'attendance.example.test', 'X-Forwarded-Proto': 'https' } })).status, 403);
+    for (const publicOrigin of ['http://attendance.example.test', 'https://attendance.example.test/path', 'https://user:pass@attendance.example.test', 'https://attendance.example.test?x=1']) {
+        await assert.rejects(startLiveServer({ databasePath: join(f.folder, 'invalid.sqlite'), publicOrigin }));
+    }
+    await assert.rejects(startLiveServer({ databasePath: join(f.folder, 'unconfigured.sqlite'), publicOrigin: 'https://attendance.example.test' }), /管理|管理者|관리자/);
+});
+
 test('a server restart retains the administrator, roster, policy and original dated attendance', async t => {
     const folder = await mkdtemp(join(tmpdir(), 'fingerroll-live-test-'));
     const path = join(folder, 'restart.sqlite');

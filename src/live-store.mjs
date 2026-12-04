@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { openAttendanceStore } from './daily-attendance.mjs';
 import { koreanContext, validateDate, validateStudentId } from './attendance-rules.mjs';
+import { validatePeopleBatch } from './roster-import.mjs';
 
 const fail = (message, code = 'INVALID_INPUT', status = 400) => { throw Object.assign(new Error(message), { code, status }); };
 export function openLiveStore(path, now = Date.now) {
@@ -81,6 +82,27 @@ export function openLiveStore(path, now = Date.now) {
                 db.prepare('INSERT INTO people VALUES(?,?,1,?)').run(id, label.trim(), timestamp());
                 db.prepare('INSERT INTO journal_members VALUES(?,?,?)').run(day, id, label.trim());
                 touch(day); audit(actor, 'person_added', day, id);
+            });
+        },
+        importPeople(people, actor, previewOnly = true) {
+            requirePolicy();
+            const entries = validatePeopleBatch(people);
+            const validateExisting = () => {
+                const exists = db.prepare('SELECT 1 FROM people WHERE id=?');
+                entries.forEach((person, index) => { if (exists.get(person.studentId)) fail(`${index + 1}번째 학생: 이미 사용한 ID입니다. 기존 학생을 덮어쓰지 않습니다.`, 'PERSON_EXISTS', 409); });
+            };
+            if (previewOnly) { validateExisting(); return { preview: true, count: entries.length }; }
+            const day = ensureToday();
+            return transaction(() => {
+                requireActive(day); validateExisting();
+                const person = db.prepare('INSERT INTO people VALUES(?,?,1,?)');
+                const member = db.prepare('INSERT INTO journal_members VALUES(?,?,?)');
+                for (const entry of entries) {
+                    person.run(entry.studentId, entry.label, timestamp()); member.run(day, entry.studentId, entry.label);
+                    audit(actor, 'person_added', day, entry.studentId);
+                }
+                touch(day);
+                return { preview: false, count: entries.length };
             });
         },
         deactivate(id, actor) {

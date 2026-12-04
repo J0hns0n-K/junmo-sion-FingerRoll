@@ -1,0 +1,79 @@
+{
+  "dateAsiaSeoul": "2026-12-04",
+  "recordedAtUtc": "2026-12-04T10:02:08.494Z",
+  "baseRevision": "7c0a4d0",
+  "operator": "AI assistant",
+  "nodeVersion": "v24.22.3",
+  "sourceSha256": {
+    "src/roster-import.mjs": "09e23c2b913dea5e98b343a954e13f8fe8627aa21cb86508dcdd68bb5bb67ace",
+    "src/live-server.mjs": "0a311485257f8fedfe14fcb1c42cb6b2d0803b2b221f8e3cd4e3d31169abe165",
+    "src/live-store.mjs": "b23200b8f36d38f95abcb2f5a4738d94a02b5637ce537c5900a56e8fffa88271",
+    "scripts/start-fingerroll.mjs": "d8ccd5ecc3d35369b850e9e5c159a5159482a45341aaef3227848513053c7cd1",
+    "web-live/app.js": "d9634d7ef44903f8fbb7080577094ea7045e605a91ead2edd279034a3fdf441c",
+    "web-live/index.html": "77155c9a810f0acd09aa84a61894498e569f8b57b3d1251a355f41c7b3f85f0d",
+    "web-live/style.css": "af4f7283123c67e3a8addaf89eaa35b3fc5663319f73dda65eeed0014beefd6b",
+    "test/live-server.test.mjs": "823d5e7e8a8776cbf3b43ea834b0b9b3e7f057945218e0c2b172bae1574c4e82"
+  },
+  "command": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "practice/task-001a.test.mjs",
+    "practice/task-001a.validation.test.mjs",
+    "test/daily-attendance.test.mjs",
+    "test/demo-server.test.mjs",
+    "test/live-server.test.mjs",
+    "test/notification-preview.test.mjs",
+    "test/persistent-demo.test.mjs",
+    "test/roster.test.mjs",
+    "test/synthetic-scan-client.test.mjs"
+  ],
+  "software": {
+    "total": 188,
+    "passed": 188,
+    "failed": 0,
+    "newTests": 5,
+    "syntheticOnly": true
+  },
+  "browser": {
+    "environment": "Separate localhost:4321 QA database with synthetic labels and fake transport",
+    "observed": [
+      "Two-column paste with optional header",
+      "Preview of two synthetic people does not alter count",
+      "Commit raises synthetic active count from three to five",
+      "ID search narrows results to one",
+      "New people have no fingerprint enrollment",
+      "Screenshot inspected for roster controls"
+    ],
+    "actualStudentImport": false
+  },
+  "initialFailures": {
+    "count": 2,
+    "cause": "fetch normalized the Host header instead of sending the test override",
+    "fix": "Use node:http request for Host and reverse-proxy checks; production validation not weakened",
+    "output": "initial-failed-tests.txt",
+    "source": "initial-test-source.txt",
+    "originalOutputSha256": "e7b75413a0e09ff4edbfb7e771bceabba2e3d08f770dc43b589672c5daf46fb4",
+    "publicOutputNormalization": "Trailing whitespace removed; exact original retained privately in local/"
+  },
+  "remote": {
+    "preparedCode": true,
+    "deployed": false,
+    "accountCreated": false,
+    "tunnelStarted": false,
+    "productionRemainsLoopbackOnly": true,
+    "realStudentDataTransferred": false,
+    "alternativesReviewed": [
+      "Tailscale Serve (private registered devices)",
+      "Tailscale Funnel (internet-facing HTTPS)"
+    ]
+  },
+  "limitations": [
+    "No school-wide enrollment or recognition-rate claim",
+    "No external HTTPS certificate, proxy or phone connection verified",
+    "Single administrator; not a multi-role school access system",
+    "Source implementation, checks and documentation are AI work; user supplied requirements and earlier personal physical test input",
+    "Original enrollment and attendance evidence remain tied to their original source revision"
+  ],
+  "privacy": "Only synthetic software outputs and hashes; no live roster, fingerprint, mapping, consent, credential, external private URL or runtime database included"
+}

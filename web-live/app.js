@@ -11,6 +11,7 @@ const stages = { preparing: ['등록 준비 중', '센서에서 손가락을 떼
 let csrf, bootstrap, current, selectedDate, activePane = 'attendance', working = false, pollWorking = false,
     reasonTarget, manualTarget, enrollTarget, activeJobId, confirmation, lastEventId, lastJobNoticeId, clockAnchor, toastTimer, historyTarget;
 const koreaTime = value => value ? new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(new Date(value)) : '—';
+let previewPeople = null;
 const koreaDate = value => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' }).format(new Date(value));
 const dateLabel = day => day.replaceAll('-', '. ');
 function toast(message) { $('toast').textContent = message; $('toast').classList.add('visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('visible'), 5500); }
@@ -59,7 +60,7 @@ function confirmAction(title, description, expected, action) {
 }
 function render(data) {
     current = data; clockAnchor = { time: Date.parse(data.now), tick: performance.now() };
-    $('connection').textContent = `서버 연결됨 · ${koreaTime(data.now)} 갱신 · 이 노트북에 자동 저장`;
+    $('connection').textContent = `서버 연결됨 · ${koreaTime(data.now)} 갱신 · 센서 연결 노트북에 자동 저장`;
     $('policy-banner').hidden = !!data.policy;
     const d = data.device;
     $('device-chip').textContent = data.verificationOnly ? '검증 환경 · 가상 센서' : d.connecting ? '센서 연결 중' : d.connected ? '센서 연결됨' : '센서 미연결';
@@ -126,7 +127,14 @@ function journalAction(journal, action) {
     });
 }
 function renderPeople(data) {
-    const active = data.people.filter(p => p.active);
+    const all = data.people.filter(p => p.active);
+    const query = $('people-search').value.trim().toLocaleLowerCase();
+    const filter = $('people-filter').value;
+    const active = all.filter(p => (!query || `${p.id} ${p.label}`.toLocaleLowerCase().includes(query)) &&
+        (filter === 'all' || (filter === 'unregistered' && !p.fingerprint) || (filter === 'active' && p.fingerprint?.state === 'active') ||
+        (filter === 'attention' && p.fingerprint && p.fingerprint.state !== 'active')));
+    const registered = all.filter(p => p.fingerprint?.state === 'active').length;
+    $('people-summary').textContent = `전체 ${all.length}명 · 등록됨 ${registered}명 · 미등록 ${all.filter(p => !p.fingerprint).length}명 · 검색 결과 ${active.length}명`;
     $('people-empty').hidden = active.length > 0;
     $('fingerprints').replaceChildren(...active.map(person => {
         const row = document.createElement('tr'); row.append(personCell(person));
@@ -147,6 +155,8 @@ function renderPeople(data) {
         const cell = document.createElement('td'); cell.append(actions); row.append(cell); return row;
     }));
     $('person-form').querySelector('button').disabled = !data.policy || data.device.busy;
+    $('bulk-preview').disabled = !data.policy || data.device.busy;
+    $('bulk-save').disabled = !previewPeople || !data.policy || data.device.busy;
 }
 function renderJob(job) {
     if (!job) return;
@@ -176,6 +186,7 @@ async function openSettings() {
 async function boot() {
     try {
         bootstrap = await api('/api/bootstrap'); csrf = bootstrap.csrf;
+        $('login-form').querySelector('small').textContent = bootstrap.remoteAccess ? '관리자 전용 · 센서 연결 노트북이 켜져 있어야 합니다.' : '센서가 연결된 노트북의 관리 화면입니다.';
         $('login-title').textContent = bootstrap.needsSetup ? '처음 시작하기' : '관리자 로그인';
         $('login-help').textContent = bootstrap.needsSetup ? '출석·지문 관리를 보호할 관리자 비밀번호를 12자 이상으로 설정해주세요.' : '출석과 지문 정보를 관리하려면 로그인해주세요.';
         $('login-submit').textContent = bootstrap.needsSetup ? '관리자 설정하고 시작' : '로그인';
@@ -206,6 +217,32 @@ $('settings-form').addEventListener('submit', async event => {
     if (reply) $('settings-dialog').close();
 });
 $('person-form').addEventListener('submit', async event => { event.preventDefault(); if (await mutate('/api/people', { studentId: $('student-id').value.trim(), label: $('student-label').value.trim() }, '학생을 추가했습니다.')) $('person-form').reset(); });
+for (const id of ['people-search', 'people-filter']) $(id).addEventListener('input', () => { if (current) renderPeople(current); });
+$('bulk-people').addEventListener('input', () => { previewPeople = null; $('bulk-save').disabled = true; $('bulk-result').textContent = ''; });
+$('bulk-preview').addEventListener('click', async () => {
+    previewPeople = null; $('bulk-save').disabled = true;
+    const raw = $('bulk-people').value;
+    const lines = raw.replace(/^\uFEFF/, '').split(/\r?\n/).filter(line => line.trim());
+    const people = [];
+    for (let index = 0; index < lines.length; index++) {
+        const columns = lines[index].split(lines[index].includes('\t') ? '\t' : ',');
+        if (index === 0 && ['학생 ID', 'studentId'].includes(columns[0]?.trim()) && ['표시 이름', 'label'].includes(columns[1]?.trim())) continue;
+        if (columns.length !== 2) { $('bulk-result').textContent = `${index + 1}줄: 학생 ID와 표시 이름 두 열만 붙여넣어주세요.`; return; }
+        people.push({ studentId: columns[0].trim(), label: columns[1].trim() });
+    }
+    const reply = await mutate('/api/people/import', { people, previewOnly: true });
+    if (raw !== $('bulk-people').value) return;
+    if (reply) { previewPeople = people; $('bulk-result').textContent = `${reply.result.count}명 확인 완료. 내용을 검토한 뒤 ‘확인한 명단 추가’를 누르세요. 지문은 아직 등록되지 않습니다.`; $('bulk-save').disabled = false; }
+    else $('bulk-result').textContent = '명단을 추가하지 않았습니다. 입력 내용과 중복 ID를 확인해주세요.';
+});
+$('bulk-save').addEventListener('click', async () => {
+    if (!previewPeople) return;
+    const people = previewPeople;
+    const reply = await mutate('/api/people/import', { people, previewOnly: false });
+    previewPeople = null; $('bulk-save').disabled = true;
+    if (reply) { $('bulk-people').value = ''; $('bulk-result').textContent = `${reply.result.count}명을 추가했습니다. 학생별 ‘지문 등록’을 진행해주세요.`; }
+    else $('bulk-result').textContent = '명단을 추가하지 않았습니다. 다시 확인해주세요.';
+});
 $('connect-device').addEventListener('click', async () => {
     if (current?.device.connected) await mutate('/api/device/disconnect', {}, '센서 연결을 해제했습니다.');
     else { $('connect-device').disabled = true; $('connect-device').textContent = '연결 중…'; await mutate('/api/device/connect', {}, '센서가 연결됐습니다.'); await refresh(); }

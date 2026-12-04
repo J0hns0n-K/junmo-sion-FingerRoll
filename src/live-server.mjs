@@ -10,23 +10,34 @@ const fail = (message, status = 400, code = 'INVALID_INPUT') => { throw Object.a
 function fields(body, allowed) {
     if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => !allowed.includes(key))) fail('허용되지 않은 입력입니다.');
 }
-export async function startLiveServer({ databasePath, port = 0, now = Date.now, transport, verificationOnly = false } = {}) {
+export async function startLiveServer({ databasePath, port = 0, now = Date.now, transport, verificationOnly = false, publicOrigin = null } = {}) {
     if (!databasePath || databasePath === ':memory:') throw new Error('별도 파일형 저장소가 필요합니다.');
+    if (publicOrigin !== null) {
+        let candidate;
+        try { if (typeof publicOrigin !== 'string') throw new Error(); candidate = new URL(publicOrigin); }
+        catch { throw new Error('외부 사이트 주소를 확인해주세요.'); }
+        if (candidate.protocol !== 'https:' || candidate.username || candidate.password || candidate.search || candidate.hash ||
+            candidate.pathname !== '/' || candidate.port || !candidate.hostname.includes('.') || /^(localhost|127\.|0\.)/.test(candidate.hostname) ||
+            ![candidate.origin, candidate.origin + '/'].includes(publicOrigin)) throw new Error('외부 주소는 경로·포트·인증정보 없는 HTTPS 고정 주소여야 합니다.');
+        publicOrigin = candidate.origin;
+    }
     const store = openLiveStore(databasePath, now);
+    if (publicOrigin && (!store.hasAdmin() || !store.getSetting('policy'))) { store.close(); throw new Error('외부 연결 전에 노트북에서 관리자와 운영 조건을 설정해주세요.'); }
     const device = createDeviceManager(store, { transport, now });
     const files = new Map(await Promise.all([...assets].map(async ([route, [file, type]]) => [route, { type, body: await readFile(new URL('../web-live/' + file, import.meta.url)) }])));
     const sessions = new Map(), setupCsrf = randomBytes(24).toString('hex');
     let origin, attempts = [], closing = false;
-    function session(request) {
+    function session(request, requestOrigin) {
         const token = /(?:^|;\s*)fr_session=([a-f0-9]{64})(?:;|$)/.exec(request.headers.cookie ?? '')?.[1];
         const value = sessions.get(token);
         if (!value || value.expires <= now()) { sessions.delete(token); return null; }
+        if (value.origin !== requestOrigin) return null;
         return { ...value, token };
     }
-    function newSession() {
+    function newSession(requestOrigin) {
         const token = randomBytes(32).toString('hex'), csrf = randomBytes(24).toString('hex');
-        sessions.set(token, { csrf, actor: 'ADMIN', expires: now() + 8 * 3600000 });
-        return { csrf, cookie: `fr_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800` };
+        sessions.set(token, { csrf, actor: 'ADMIN', origin: requestOrigin, expires: now() + 8 * 3600000 });
+        return { csrf, cookie: `fr_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${requestOrigin === publicOrigin ? '; Secure' : ''}` };
     }
     function state(date) {
         const today = store.ensureToday();
@@ -42,18 +53,22 @@ export async function startLiveServer({ databasePath, port = 0, now = Date.now, 
     const server = createServer(async (request, response) => {
         const send = (status, body, type = 'application/json; charset=utf-8', headers = {}) => {
             response.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
-                'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'", ...headers });
+                'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'", ...headers });
             response.end(type.startsWith('application/json') ? JSON.stringify(body) : body);
         };
         try {
             if (closing) fail('서버가 종료 중입니다.', 503);
-            if (request.headers.host !== new URL(origin).host || (request.headers.origin && request.headers.origin !== origin)) fail('이 노트북의 사이트 주소로 접속해주세요.', 403);
-            const url = new URL(request.url, origin);
+            const isRemote = !!publicOrigin && request.headers.host === new URL(publicOrigin).host;
+            const requestOrigin = isRemote ? publicOrigin : origin;
+            if (request.headers.host !== new URL(requestOrigin).host || (request.headers.origin && request.headers.origin !== requestOrigin) ||
+                (isRemote && request.headers['x-forwarded-proto'] !== 'https')) fail('설정된 사이트 주소로 접속해주세요.', 403);
+            const url = new URL(request.url, requestOrigin);
+            if (request.method === 'GET' && url.pathname === '/robots.txt' && !url.search) return send(200, 'User-agent: *\nDisallow: /\n', 'text/plain; charset=utf-8');
             if (request.method === 'GET' && files.has(url.pathname) && !url.search) {
                 const file = files.get(url.pathname); return send(200, file.body, file.type);
             }
-            const auth = session(request);
-            if (request.method === 'GET' && url.pathname === '/api/bootstrap' && !url.search) return send(200, { needsSetup: !store.hasAdmin(), authenticated: !!auth, csrf: auth?.csrf ?? setupCsrf });
+            const auth = session(request, requestOrigin);
+            if (request.method === 'GET' && url.pathname === '/api/bootstrap' && !url.search) return send(200, { needsSetup: !store.hasAdmin(), authenticated: !!auth, remoteAccess: isRemote, csrf: auth?.csrf ?? setupCsrf });
             if (request.method === 'GET') {
                 if (!auth) fail('관리자 로그인이 필요합니다.', 401, 'LOGIN_REQUIRED');
                 if (url.pathname === '/api/state' && [...url.searchParams.keys()].every(key => key === 'date') && url.searchParams.getAll('date').length <= 1) return send(200, state(url.searchParams.get('date') ?? undefined));
@@ -61,12 +76,12 @@ export async function startLiveServer({ databasePath, port = 0, now = Date.now, 
                 return send(404, { error: '없는 기능입니다.' });
             }
             if (request.method !== 'POST' || url.search) return send(405, { error: '지원하지 않는 요청입니다.' });
-            if (request.headers.origin !== origin || request.headers['content-type'] !== 'application/json') fail('사이트 화면에서 다시 시도해주세요.', 403);
+            if (request.headers.origin !== requestOrigin || request.headers['content-type'] !== 'application/json') fail('사이트 화면에서 다시 시도해주세요.', 403);
             const authRoute = ['/api/setup', '/api/login'].includes(url.pathname);
             if (!authRoute && !auth) fail('관리자 로그인이 필요합니다.', 401, 'LOGIN_REQUIRED');
             if (request.headers['x-fingerroll-csrf'] !== (authRoute ? setupCsrf : auth.csrf)) fail('화면을 새로 열고 다시 시도해주세요.', 403, 'CSRF_REQUIRED');
             let length = 0; const chunks = [];
-            for await (const chunk of request) { length += chunk.length; if (length > 8192) fail('입력이 너무 큽니다.', 413); chunks.push(chunk); }
+            for await (const chunk of request) { length += chunk.length; if (length > (url.pathname === '/api/people/import' ? 65536 : 8192)) fail('입력이 너무 큽니다.', 413); chunks.push(chunk); }
             let body; try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { fail('입력 형식을 확인해주세요.'); }
             if (authRoute) {
                 fields(body, ['password']);
@@ -74,7 +89,7 @@ export async function startLiveServer({ databasePath, port = 0, now = Date.now, 
                 if (attempts.length >= 5) fail('로그인 시도가 많습니다. 잠시 후 다시 시도해주세요.', 429);
                 if (url.pathname === '/api/setup') store.setupAdmin(body.password);
                 else if (!store.checkPassword(body.password)) { attempts.push(now()); fail('비밀번호를 확인해주세요.', 401, 'LOGIN_FAILED'); }
-                attempts = []; const next = newSession(); return send(200, { csrf: next.csrf }, undefined, { 'Set-Cookie': next.cookie });
+                attempts = []; const next = newSession(requestOrigin); return send(200, { csrf: next.csrf }, undefined, { 'Set-Cookie': next.cookie });
             }
             const actor = auth.actor;
             let result;
@@ -82,6 +97,7 @@ export async function startLiveServer({ databasePath, port = 0, now = Date.now, 
                 case '/api/logout': fields(body, []); sessions.delete(auth.token); return send(200, { loggedOut: true }, undefined, { 'Set-Cookie': 'fr_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
                 case '/api/policy': fields(body, ['responsibleRole', 'retentionDays', 'approvalConfirmed', 'separateConsent', 'alternativeAttendance', 'restrictedAccess', 'deletionProcedure']); result = store.savePolicy(body, actor); break;
                 case '/api/people': fields(body, ['studentId', 'label']); store.addPerson(body.studentId, body.label, actor); break;
+                case '/api/people/import': fields(body, ['people', 'previewOnly']); if (typeof body.previewOnly !== 'boolean') fail('명단 확인 단계를 선택해주세요.'); result = store.importPeople(body.people, actor, body.previewOnly); break;
                 case '/api/people/deactivate': fields(body, ['studentId']); store.deactivate(body.studentId, actor); break;
                 case '/api/manual':
                     fields(body, ['studentId', 'reason']);

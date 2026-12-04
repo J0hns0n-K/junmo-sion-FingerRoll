@@ -1,0 +1,73 @@
+✔ live UI has requested heading, no former tagline or virtual clock, and distinct red status (210.1337ms)
+✔ operator setup and authenticated access protect roster, settings and device controls (133.9346ms)
+✔ missing/foreign origin and CSRF cannot mutate even with a valid login cookie (116.9977ms)
+✔ incomplete governance settings block adding people and receiving attendance (117.3312ms)
+✔ server time creates the Korean date and rejects injected recognition time (151.5368ms)
+✔ 18:25 equality stays on time; later records require review, and no scan is unconfirmed (177.7252ms)
+✔ midnight creates a separate date while historical membership and first record stay intact (207.5366ms)
+✔ historical exception review is audited now and keeps original recognition time (275.673ms)
+✔ journal revision prevents deleting a day changed by another check-in (140.4265ms)
+✔ trash freezes a date, restore preserves its first record, and the interface remains available (156.3986ms)
+✔ permanent deletion removes day data and does not silently recreate a deleted day (278.6247ms)
+✔ enrollment is consent-gated and records an active mapping only after verified sensor storage (189.9277ms)
+✔ unmanaged sensor records are not overwritten or erased by enrollment (122.021ms)
+✔ lost enrollment acknowledgement leaves a reconciliation record and cannot start attendance (167.5756ms)
+✔ deletion must be confirmed on the sensor before removing the mapping (193.379ms)
+✔ cancelling enrollment waits for cleanup and never fabricates an active mapping (157.901ms)
+✔ device matches use server time; repeats keep first time and unknown matches do not mark absence (1189.5385ms)
+✔ logout invalidates the session (287.2263ms)
+✔ session expiry requires a new login while stored attendance remains intact (326.1102ms)
+✔ expired fingerprint retention removes only its mapped record on the connected device (473.6939ms)
+✔ a deleted current journal cannot restart sensor capture until restored (351.8852ms)
+✔ batch roster preview changes nothing and commit adds only current-day unregistered members (410.8628ms)
+✔ batch import rejects duplicate, stale, invalid and oversized lists atomically (409.3948ms)
+✔ batch import enforces login, CSRF, policy and active-journal boundaries (363.4878ms)
+✖ explicit HTTPS reverse-proxy origin retains authentication and CSRF with secure origin-bound sessions (222.8535ms)
+✖ remote access is opt-in and refuses unconfigured or non-HTTPS destinations (194.709ms)
+✔ a server restart retains the administrator, roster, policy and original dated attendance (438.6336ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 25
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7723.6267
+
+✖ failing tests:
+
+test at test\live-server.test.mjs:289:1
+✖ explicit HTTPS reverse-proxy origin retains authentication and CSRF with secure origin-bound sessions (222.8535ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  200 !== 403
+
+      at TestContext.<anonymous> (file:///C:/Users/User/Documents/ChatGPT/FingerRoll/test/live-server.test.mjs:298:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\live-server.test.mjs:319:1
+✖ remote access is opt-in and refuses unconfigured or non-HTTPS destinations (194.709ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  200 !== 403
+
+      at TestContext.<anonymous> (file:///C:/Users/User/Documents/ChatGPT/FingerRoll/test/live-server.test.mjs:321:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
