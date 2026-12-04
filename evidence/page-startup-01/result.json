@@ -1,0 +1,22 @@
+{
+  "dateAsiaSeoul": "2026-12-04",
+  "baseRevision": "d7c2c8e",
+  "operator": "AI assistant",
+  "userReported": "Direct file: URL, missing CSS and a form reload on login",
+  "change": "Relative stylesheet/script URLs; hide password form until connected; show execution-address recovery for file mode or failed bootstrap",
+  "checks": {
+    "scriptSyntaxCommand": "node --check web-live/app.js",
+    "scriptSyntaxPassed": true,
+    "fileModeCommand": "node:vm with location.protocol=file:, DOM stubs and a fetch counter",
+    "fileModeShowsRecovery": true,
+    "fileModeHidesPasswordForm": true,
+    "fileModeNetworkRequests": 0,
+    "relativeAssetsExist": true,
+    "actualServerRootCssJsBootstrapHttpStatus": [200, 200, 200, 200],
+    "browserFixture": "Separate localhost:4321 fake-transport synthetic database",
+    "browserLoginSucceeded": true,
+    "browserStyledHeading": {"color": "rgb(32, 59, 52)", "fontSize": "34px"}
+  },
+  "limitations": ["Direct file browser was not independently exercised; wrong-context behavior was checked with VM stubs", "Production password was not entered by AI", "No live database or sensor changes; active production server was not restarted for this static source change", "Does not establish external hosting or school-wide enrollment"],
+  "privacy": "No original screenshot, real credentials, roster, fingerprint or mapping included"
+}

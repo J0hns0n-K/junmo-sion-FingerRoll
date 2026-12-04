@@ -184,8 +184,14 @@ async function openSettings() {
     $('settings-error').textContent = ''; $('settings-dialog').showModal();
 }
 async function boot() {
+    if (location.protocol === 'file:') {
+        $('startup-help').hidden = false; $('login-form').hidden = true;
+        $('startup-message').textContent = '지금은 사이트가 아닌 HTML 파일을 열었습니다. 아래 실행 주소로 접속해주세요. 비밀번호는 실행된 사이트에서 입력합니다.';
+        return;
+    }
     try {
         bootstrap = await api('/api/bootstrap'); csrf = bootstrap.csrf;
+        $('startup-help').hidden = true; $('login-form').hidden = false;
         $('login-form').querySelector('small').textContent = bootstrap.remoteAccess ? '관리자 전용 · 센서 연결 노트북이 켜져 있어야 합니다.' : '센서가 연결된 노트북의 관리 화면입니다.';
         $('login-title').textContent = bootstrap.needsSetup ? '처음 시작하기' : '관리자 로그인';
         $('login-help').textContent = bootstrap.needsSetup ? '출석·지문 관리를 보호할 관리자 비밀번호를 12자 이상으로 설정해주세요.' : '출석과 지문 정보를 관리하려면 로그인해주세요.';
@@ -193,7 +199,10 @@ async function boot() {
         $('password').autocomplete = bootstrap.needsSetup ? 'new-password' : 'current-password';
         $('app-shell').hidden = !bootstrap.authenticated; $('login-screen').hidden = bootstrap.authenticated;
         if (bootstrap.authenticated) await refresh();
-    } catch (error) { $('login-error').textContent = '서버에 연결하지 못했습니다. 실행 상태를 확인해주세요.'; }
+    } catch (error) {
+        $('login-form').hidden = true; $('startup-help').hidden = false;
+        $('startup-message').textContent = '서버에 연결하지 못했습니다. 센서 연결 노트북에서 사이트가 실행 중인지 확인하고 실행 주소로 다시 접속해주세요.';
+    }
 }
 $('login-form').addEventListener('submit', async event => {
     event.preventDefault(); $('login-submit').disabled = true; $('login-error').textContent = '';
