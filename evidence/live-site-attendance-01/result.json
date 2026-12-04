@@ -1,0 +1,11 @@
+{
+  "dateAsiaSeoul": "2026-12-04",
+  "sourceRevision": "4875ff9166ded6de76247da29ca1cae96b6fb649",
+  "environment": "local actual-data website and connected personal sensor",
+  "operators": {"physicalFingerInput": "user", "startStopAndUIObservation": "AI assistant", "documentation": "AI assistant"},
+  "inputs": "One previously enrolled personal test finger; raw data and mapping omitted",
+  "commands": ["cua_repl: start attendance recognition in website", "User reports finger placed", "repairTab.getAXState()", "Stop recognition", "repairTab.reload(); repairTab.getAXState()"],
+  "result": {"sensorConnectedInUI": true, "attendanceSavedMessageObserved": true, "attendanceCount": 1, "unconfirmedCount": 0, "afterStartReviewStatusObserved": true, "firstTimePreservedAfterReload": true, "recognitionStoppedAfterCheck": true},
+  "limitations": ["UI observation; raw database rows and raw sensor traffic were not independently inspected in this check", "No duplicate rescan, server restart persistence or website fingerprint deletion test in this run", "No final lateness decision or reason correction performed", "One personal case, not an accuracy benchmark or school deployment", "User physical participation is not independent student implementation"],
+  "privacy": "No biometric image/template, device identifier, mapping, operator conditions, credentials or personal attendance row included"
+}

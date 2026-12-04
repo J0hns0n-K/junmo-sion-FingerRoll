@@ -1,0 +1,11 @@
+{
+  "dateAsiaSeoul": "2026-12-04",
+  "sourceRevision": "4875ff9166ded6de76247da29ca1cae96b6fb649",
+  "environment": "local actual-data website and connected personal sensor",
+  "operators": {"physicalInputAndOperatorSettings": "user", "uiPreparationAndObservation": "AI assistant"},
+  "inputs": "One personal test enrollment; raw biometrics, mapping and operator conditions omitted",
+  "command": "cua_repl: repairTab.getAXState() after user requested enrollment-result verification",
+  "result": {"sensorConnectedInUI": true, "onePersonalEnrollmentShownRegistered": true, "attendanceObserved": false},
+  "limitations": ["UI state observation, no independent raw sensor re-query in this check", "School governance and consent documents not independently verified", "No school deployment, accuracy benchmark or student-authored implementation established"],
+  "privacy": "No fingerprint images/templates, device identifiers, mapping, names or credentials included"
+}
