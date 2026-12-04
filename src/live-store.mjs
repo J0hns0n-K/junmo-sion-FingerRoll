@@ -44,7 +44,7 @@ export function openLiveStore(path, now = Date.now) {
     function requirePerson(id) {
         validateStudentId(id);
         const row = db.prepare('SELECT * FROM people WHERE id=? AND active=1').get(id);
-        if (!row) fail('사용 중인 학생 ID를 확인해주세요.');
+        if (!row) fail('사용 중인 학생 ID를 확인해주세요.', 'PERSON_INACTIVE');
         return row;
     }
     function savePolicy(input, actor) {
@@ -106,24 +106,30 @@ export function openLiveStore(path, now = Date.now) {
                 return { preview: false, count: entries.length };
             });
         },
-        changePersonRoster(id, action, actor) {
+        removedPeople(day = ensureToday()) {
+            validateDate(day);
+            if (journal(day)?.state !== 'active') return [];
+            const removed = db.prepare('SELECT student_id AS id,label FROM journal_members WHERE day=? AND removed_at IS NOT NULL').all(day);
+            if (day === today()) for (const person of people().filter(p => !p.active)) if (!removed.some(p => p.id === person.id)) removed.push(person);
+            return removed.sort((a, b) => a.id.localeCompare(b.id));
+        },
+        changePersonRoster(id, action, actor, attendanceDate = ensureToday()) {
             requirePolicy(); validateStudentId(id);
             if (!['delete', 'restore'].includes(action)) fail('명단 작업을 확인해주세요.');
-            const day = ensureToday();
+            const day = attendanceDate;
             return transaction(() => {
                 requireActive(day);
                 const person = db.prepare('SELECT * FROM people WHERE id=?').get(id);
                 if (!person) fail('학생 ID를 확인해주세요.');
+                if (!db.prepare('SELECT 1 FROM journal_members WHERE day=? AND student_id=?').get(day, id) && (action === 'delete' || day !== today())) fail('해당 날짜 명단의 학생이 아닙니다.');
                 if (action === 'delete') {
-                    if (db.prepare('SELECT 1 FROM fingerprints WHERE student_id=?').get(id)) fail('지문 삭제 또는 센서 기록 정리를 먼저 완료해주세요.', 'FINGERPRINT_EXISTS', 409);
-                    db.prepare('UPDATE people SET active=0 WHERE id=?').run(id);
                     db.prepare('UPDATE journal_members SET removed_at=? WHERE day=? AND student_id=? AND removed_at IS NULL').run(timestamp(), day, id);
                 } else {
-                    db.prepare('UPDATE people SET active=1 WHERE id=?').run(id);
+                    if (day === today()) db.prepare('UPDATE people SET active=1 WHERE id=?').run(id);
                     db.prepare('INSERT INTO journal_members(day,student_id,label) VALUES(?,?,?) ON CONFLICT(day,student_id) DO UPDATE SET removed_at=NULL').run(day, id, person.label);
                 }
                 touch(day); audit(actor, 'person_roster_' + action, day, id);
-                return { action };
+                return { action, attendanceDate: day };
             });
         },
         deactivate(id, actor) {
@@ -134,7 +140,7 @@ export function openLiveStore(path, now = Date.now) {
         listJournals(state = 'active') {
             ensureToday();
             return db.prepare(`SELECT j.day,j.state,j.revision,j.updated_at AS updatedAt,
-                (SELECT count(*) FROM daily_attendance d JOIN journal_members m ON m.day=d.attendance_date AND m.student_id=d.student_id WHERE d.attendance_date=j.day AND m.removed_at IS NULL) AS recorded,
+                (SELECT count(*) FROM daily_attendance d JOIN journal_members m ON m.day=d.attendance_date AND m.student_id=d.student_id WHERE d.attendance_date=j.day AND m.removed_at IS NULL AND COALESCE((SELECT kind FROM operations o WHERE o.day=d.attendance_date AND o.student_id=d.student_id AND o.kind IN ('attendance_unconfirmed','attendance_restored') ORDER BY id DESC LIMIT 1),'')<>'attendance_unconfirmed') AS recorded,
                 (SELECT count(*) FROM journal_members m WHERE m.day=j.day AND m.removed_at IS NULL) AS expected
                 FROM journals j WHERE j.state=? ORDER BY day DESC`).all(state);
         },
@@ -145,12 +151,38 @@ export function openLiveStore(path, now = Date.now) {
             const asOf = day === today() ? current : new Date(Date.parse(day + 'T23:59:59.999+09:00')).toISOString();
             const snapshot = attendance.getRosterSummary({ attendanceDate: day, expectedStudentIds: members.map(p => p.studentId), asOf }, { reviewAsOf: current });
             const labels = new Map(members.map(p => [p.studentId, p.label]));
-            return { ...snapshot, rows: snapshot.rows.map(row => ({ ...row, label: labels.get(row.studentId) })), revision: journal(day).revision };
+            const corrections = new Map(db.prepare("SELECT id,student_id,kind FROM operations WHERE day=? AND kind IN ('attendance_unconfirmed','attendance_restored') ORDER BY id").all(day).map(event => [event.student_id, event]));
+            const rows = snapshot.rows.map(row => {
+                const correction = corrections.get(row.studentId);
+                const manuallyUnconfirmed = correction?.kind === 'attendance_unconfirmed';
+                return { ...row, label: labels.get(row.studentId), correctionRevision: correction?.id ?? 0, manuallyUnconfirmed,
+                    ...(manuallyUnconfirmed ? { status: 'unconfirmed', hasAttendance: false } : {}) };
+            });
+            const filtered = status => rows.filter(row => row.status === status);
+            return { ...snapshot, rows, unconfirmed: filtered('unconfirmed'), awaitingCheckInWithReason: filtered('reason_confirmed'), needsReview: filtered('review_required'),
+                counts: { expected: rows.length, recorded: rows.filter(row => row.hasAttendance).length, present: filtered('present').length, excused: filtered('excused').length,
+                    reviewRequired: filtered('review_required').length, unconfirmed: filtered('unconfirmed').length, pending: filtered('pending').length, reasonConfirmedAwaitingCheckIn: filtered('reason_confirmed').length }, revision: journal(day).revision };
+        },
+        setAttendanceStatus({ attendanceDate, studentId, action, expectedCorrectionId }, actor) {
+            requirePolicy(); validateStudentId(studentId);
+            if (!['unconfirmed', 'restore'].includes(action) || !Number.isSafeInteger(expectedCorrectionId) || expectedCorrectionId < 0) fail('상태 변경 내용을 확인해주세요.');
+            return transaction(() => {
+                requireActive(attendanceDate);
+                const row = this.summary(attendanceDate).rows.find(row => row.studentId === studentId);
+                if (!row) fail('해당 날짜 명단의 학생이 아닙니다.');
+                if (row.correctionRevision !== expectedCorrectionId) fail('상태가 바뀌었습니다. 최신 내용을 다시 확인해주세요.', 'STALE_CORRECTION', 409);
+                if (action === 'unconfirmed' && !['present', 'excused', 'review_required', 'reason_confirmed'].includes(row.status)) fail('확인된 상태에서 미확인으로 변경할 수 있습니다.');
+                if (action === 'restore' && !row.manuallyUnconfirmed) fail('미확인으로 정정한 상태가 아닙니다.');
+                const kind = action === 'unconfirmed' ? 'attendance_unconfirmed' : 'attendance_restored';
+                audit(actor, kind, attendanceDate, studentId); touch(attendanceDate);
+                return { action };
+            });
         },
         checkIn(id, actor, source = 'fingerprint') {
             requirePolicy(); requirePerson(id);
             const day = ensureToday(); requireActive(day);
-            if (!db.prepare('SELECT 1 FROM journal_members WHERE day=? AND student_id=?').get(day, id)) fail('오늘 명단에 없는 학생입니다.');
+            const member = db.prepare('SELECT removed_at FROM journal_members WHERE day=? AND student_id=?').get(day, id);
+            if (!member || member.removed_at) return { created: false, excluded: true };
             const result = attendance.recordCheckIn({ studentId: id, recognizedAt: timestamp() });
             if (result.created) { touch(day); audit(actor, 'check_in', day, id, source); }
             return result;
@@ -161,7 +193,11 @@ export function openLiveStore(path, now = Date.now) {
             const result = attendance.recordReview({ ...input, reviewerId: actor, reviewedAt: timestamp() });
             touch(input.attendanceDate); audit(actor, 'review', input.attendanceDate, input.studentId, input.action); return result;
         },
-        history: input => attendance.listReviewHistory(input),
+        history(input) {
+            const reviews = attendance.listReviewHistory(input);
+            const corrections = db.prepare("SELECT at AS reviewedAt,kind AS action,actor AS reviewerId FROM operations WHERE day=? AND student_id=? AND kind IN ('attendance_unconfirmed','attendance_restored','person_roster_delete','person_roster_restore') ORDER BY id").all(input.attendanceDate, input.studentId);
+            return [...reviews, ...corrections].sort((a, b) => Date.parse(a.reviewedAt) - Date.parse(b.reviewedAt));
+        },
         changeJournal(day, action, revision, actor) {
             validateDate(day);
             return transaction(() => {

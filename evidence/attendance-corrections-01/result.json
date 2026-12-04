@@ -1,0 +1,64 @@
+{
+  "dateAsiaSeoul": "2026-12-04",
+  "recordedAtUtc": "2026-12-04T10:37:04.139Z",
+  "baseRevision": "3c72777d143213f4019b3f5bb32f9d20b82a907a",
+  "operator": "AI assistant",
+  "sourceHashRepresentation": "Working-tree bytes",
+  "sourceSha256": {
+    "src/live-store.mjs": "c75f8e1bdce05e36c20e1652d2204252bf59b6079b136d0042449f05052bb467",
+    "src/live-server.mjs": "094036595190dfc71434601addbfcc9ec781f54284ce1a3d7bb69abb14f3014c",
+    "src/device-manager.mjs": "e16d677ceb712c474f9d8e8432325d75d643a21b3f8b38ac51f0232fbabcc292",
+    "web-live/app.js": "986ad6bdf06fbb19295c2e24e7ed68d6dcb655261797da81506588c3bb93190f",
+    "web-live/index.html": "6b52fa9c835132e53dd061922291cdfe78ac304f26fd3277ae3f84806f5cae49",
+    "test/live-server.test.mjs": "c1db85251779931f720455e86fd9556edcae2125f182d41a83a4c760bc7af1f9"
+  },
+  "command": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "practice/task-001a.test.mjs",
+    "practice/task-001a.validation.test.mjs",
+    "test/daily-attendance.test.mjs",
+    "test/demo-server.test.mjs",
+    "test/live-server.test.mjs",
+    "test/notification-preview.test.mjs",
+    "test/persistent-demo.test.mjs",
+    "test/roster.test.mjs",
+    "test/synthetic-scan-client.test.mjs"
+  ],
+  "software": {
+    "tests": 199,
+    "passed": 199,
+    "failed": 0,
+    "additionalTests": 5,
+    "earlierRosterRestrictionChecksUpdatedToNewUserRequirement": true,
+    "syntheticOnly": true
+  },
+  "browser": {
+    "separateSyntheticDatabaseAndFakeDevice": true,
+    "observed": [
+      "Normal attendance changed to unconfirmed; counts and day-list summary updated",
+      "Original time shown as original record; audit history includes correction",
+      "Attendance state restored; original first time preserved",
+      "Registered fake fingerprint retained after roster removal",
+      "Fingerprint management still allows template deletion and roster restore as separate actions"
+    ],
+    "realStudentStatusChanged": false
+  },
+  "runtime": {
+    "privatePreUpdateBackup": true,
+    "allExistingPeopleMembershipAttendanceReviewsMappingsOperationsJournalsAndSettingsPreserved": true,
+    "administratorPreserved": true,
+    "httpStatus": 200,
+    "deviceStoppedAndDisconnectedForUpdate": true,
+    "realFingerprintWriteOrDeleteRequested": false
+  },
+  "limitations": [
+    "Software and browser validation use synthetic people and fake sensor responses",
+    "No real student correction or roster deletion performed",
+    "Removal affects the selected date, not all future daily obligations or fingerprint retention",
+    "A manual unconfirmed correction is not an absence judgment",
+    "No external hosting or recognition accuracy claim"
+  ],
+  "privacy": "No real names, roster IDs, scan timestamps, templates, mapping, consent, credentials or private database dumps included"
+}

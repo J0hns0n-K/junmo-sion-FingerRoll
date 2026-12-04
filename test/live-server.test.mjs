@@ -352,9 +352,9 @@ test('roster deletion hides today only and restoration retains first attendance,
     const removed = await f.state();
     assert.equal(removed.summary.counts.expected, 0); assert.equal(removed.summary.counts.recorded, 0);
     assert.equal(removed.journals[0].expected, 0); assert.equal(removed.journals[0].recorded, 0);
-    assert.equal(removed.people[0].active, 0);
+    assert.equal(removed.people[0].active, 1);
     assert.equal((await f.state('2026-12-03')).summary.counts.recorded, 1);
-    assert.equal((await f.post('/api/manual', { studentId: 'T001', reason: 'staff_confirmed' })).status, 400);
+    assert.equal((await (await f.post('/api/manual', { studentId: 'T001', reason: 'staff_confirmed' })).json()).result.excluded, true);
     assert.equal((await action('restore')).status, 200);
     const restored = (await f.state()).summary.rows[0];
     assert.equal(restored.firstRecognizedAt, original.firstRecognizedAt); assert.equal(restored.reasonConfirmed, true);
@@ -375,23 +375,27 @@ test('old inactive roster members can be removed and unrecorded removals stay ab
     assert.equal((await f.state('2026-12-03')).summary.rows.length, 0);
 });
 
-test('roster deletion requires actual fingerprint cleanup and refuses pending or active device work', async t => {
+test('roster deletion preserves fingerprints and works during sensor work; excluded scans cannot re-add a member', async t => {
     const f = await fixture(t); await enroll(f);
-    const remove = () => f.post('/api/people/roster', { studentId: 'T001', confirmation: 'T001', action: 'delete' });
-    assert.equal((await remove()).status, 409);
-    f.transport.deletionError = true;
-    await f.post('/api/fingerprints/delete', { studentId: 'T001', confirmation: 'T001' });
-    await until(f.state, s => s.device.job?.status !== 'running');
-    assert.equal((await remove()).status, 409);
-    f.transport.deletionError = false;
-    await f.post('/api/fingerprints/delete', { studentId: 'T001', confirmation: 'T001' });
-    await until(f.state, s => s.device.job?.status !== 'running');
-    assert.equal((await remove()).status, 200);
-    assert.equal((await f.state()).summary.rows.length, 0);
+    const action = action => f.post('/api/people/roster', { studentId: 'T001', confirmation: 'T001', action });
+    const mapping = f.store.mappings()[0];
+    assert.equal((await action('delete')).status, 200);
+    assert.deepEqual(f.store.mappings()[0], mapping); assert.equal(f.store.people()[0].active, 1);
+    await f.post('/api/device/start', {}); f.transport.scanQueue.push({ kind: 'match', slot: 1 });
+    const excluded = await until(f.state, s => s.device.lastEvent?.kind === 'excluded');
+    assert.equal(excluded.device.scanning, true); assert.equal(excluded.summary.counts.recorded, 0);
+    assert.equal((await action('restore')).status, 200);
+    f.transport.scanQueue.push({ kind: 'match', slot: 1 });
+    await until(f.state, s => s.summary.counts.recorded === 1);
     await f.add('T002'); f.transport.waitEnrollment = true;
     await f.post('/api/fingerprints/enroll', { studentId: 'T002', consentConfirmed: true });
-    assert.equal((await f.post('/api/people/roster', { studentId: 'T001', confirmation: 'T001', action: 'restore' })).status, 409);
+    assert.equal((await action('delete')).status, 200);
+    assert.equal((await action('restore')).status, 200);
     await f.post('/api/device/cancel', {}); await until(f.state, s => s.device.job?.status !== 'running');
+    f.store.setFingerprintState('T001', 'delete_pending', 'QA');
+    assert.equal((await action('delete')).status, 200);
+    assert.equal(f.store.mappings().find(m => m.studentId === 'T001').state, 'delete_pending');
+    assert.equal(f.transport.calls.some(call => call.op === 'delete' && call.slot === 1), false);
 });
 
 test('roster changes enforce authentication, confirmation, CSRF and journal boundaries', async t => {
@@ -437,6 +441,84 @@ test('different local ports keep separate login cookies and logout affects only 
     assert.equal(response.status, 200); assert.ok(response.headers.get('set-cookie').startsWith(cookie1.split('=')[0] + '='));
     assert.equal((await fetch(second.url + '/api/state', { headers: { Cookie: cookieJar } })).status, 200);
     assert.equal((await fetch(first.url + '/api/state', { headers: { Cookie: cookieJar } })).status, 401);
+});
+
+test('confirmed and review-required attendance can be marked unconfirmed and restored without changing the first scan', async t => {
+    for (const initialTime of ['2026-12-03T18:24:00+09:00', '2026-12-03T18:26:00+09:00']) {
+        const f = await fixture(t, { initialTime }); await f.add('T001');
+        await f.post('/api/manual', { studentId: 'T001', reason: 'staff_confirmed' });
+        const original = (await f.state()).summary.rows[0];
+        const body = { attendanceDate: '2026-12-03', studentId: 'T001', action: 'unconfirmed', expectedCorrectionId: 0 };
+        assert.equal((await f.post('/api/attendance/status', body)).status, 200);
+        let state = await f.state(); let row = state.summary.rows[0];
+        assert.equal(row.status, 'unconfirmed'); assert.equal(row.manuallyUnconfirmed, true);
+        assert.equal(row.firstRecognizedAt, original.firstRecognizedAt); assert.equal(state.summary.counts.recorded, 0);
+        assert.equal(state.summary.counts.unconfirmed, 1); assert.equal(state.journals[0].recorded, 0);
+        assert.equal((await f.post('/api/attendance/status', { ...body, action: 'restore' })).status, 409);
+        f.advance(60000); await f.post('/api/manual', { studentId: 'T001', reason: 'staff_confirmed' });
+        assert.equal((await f.state()).summary.rows[0].status, 'unconfirmed');
+        assert.equal((await f.post('/api/attendance/status', { ...body, action: 'restore', expectedCorrectionId: row.correctionRevision })).status, 200);
+        row = (await f.state()).summary.rows[0];
+        assert.equal(row.status, original.status); assert.equal(row.firstRecognizedAt, original.firstRecognizedAt);
+        assert.equal((await f.state()).journals[0].recorded, 1);
+        const history = await (await f.get('/api/history?date=2026-12-03&studentId=T001')).json();
+        assert.deepEqual(history.map(h => h.action), ['attendance_unconfirmed', 'attendance_restored']);
+        assert.equal(history.every(h => h.reviewerId === 'ADMIN'), true);
+    }
+});
+
+test('reason confirmation stays separate from a manual unconfirmed correction and later first scan', async t => {
+    const f = await fixture(t); await f.add('T001');
+    await f.post('/api/review', { attendanceDate: '2026-12-03', studentId: 'T001', action: 'confirm_reason', reasonCode: 'reported_reason', expectedReviewId: 0 });
+    const body = { attendanceDate: '2026-12-03', studentId: 'T001', action: 'unconfirmed', expectedCorrectionId: 0 };
+    assert.equal((await f.post('/api/attendance/status', body)).status, 200);
+    const correction = (await f.state()).summary.rows[0];
+    assert.equal(correction.reasonConfirmed, true); assert.equal(correction.status, 'unconfirmed');
+    await f.post('/api/manual', { studentId: 'T001', reason: 'staff_confirmed' });
+    assert.equal((await f.state()).summary.rows[0].status, 'unconfirmed');
+    await f.post('/api/attendance/status', { ...body, action: 'restore', expectedCorrectionId: correction.correctionRevision });
+    assert.equal((await f.state()).summary.rows[0].status, 'present');
+});
+
+test('historical roster deletion changes only the selected day and retains current membership and fingerprints', async t => {
+    const f = await fixture(t); await enroll(f); f.setTime('2026-12-04T12:00:00+09:00'); await f.login('/api/login');
+    const before = f.store.mappings();
+    await f.state();
+    assert.equal((await f.post('/api/people/roster', { studentId: 'T001', confirmation: 'T001', action: 'delete', attendanceDate: '2026-12-03' })).status, 200);
+    assert.equal((await f.state('2026-12-03')).summary.rows.length, 0);
+    assert.equal((await f.state()).summary.rows.length, 1); assert.deepEqual(f.store.mappings(), before);
+    assert.equal((await f.post('/api/people/roster', { studentId: 'T001', confirmation: 'T001', action: 'restore', attendanceDate: '2026-12-03' })).status, 200);
+    assert.equal((await f.state('2026-12-03')).summary.rows.length, 1);
+    await f.add('T002');
+    assert.equal((await f.post('/api/people/roster', { studentId: 'T002', confirmation: 'T002', action: 'restore', attendanceDate: '2026-12-03' })).status, 400);
+});
+
+test('unconfirmed corrections enforce login, CSRF, allowed state, revision and active journal', async t => {
+    const f = await fixture(t); await f.add('T001');
+    const body = { attendanceDate: '2026-12-03', studentId: 'T001', action: 'unconfirmed', expectedCorrectionId: 0 };
+    assert.equal((await f.post('/api/attendance/status', body, { Cookie: '' })).status, 401);
+    assert.equal((await f.post('/api/attendance/status', body, { 'X-FingerRoll-CSRF': 'bad' })).status, 403);
+    assert.equal((await f.post('/api/attendance/status', body)).status, 400);
+    await f.post('/api/manual', { studentId: 'T001', reason: 'staff_confirmed' });
+    assert.equal((await f.post('/api/attendance/status', { ...body, action: 'absent' })).status, 400);
+    const j = (await f.state()).selectedJournal;
+    await f.post('/api/journals', { date: j.day, revision: j.revision, action: 'trash', confirmation: j.day });
+    assert.equal((await f.post('/api/attendance/status', body)).status, 409);
+});
+
+test('manual unconfirmed state persists in the private store and date purge removes correction history', async t => {
+    const folder = await mkdtemp(join(tmpdir(), 'fingerroll-live-test-')), path = join(folder, 'correction.sqlite');
+    let store = openLiveStore(path, () => Date.parse('2026-12-03T18:26:00+09:00'));
+    t.after(async () => { store.close(); await removeFixtureDirectory(folder); });
+    store.savePolicy(policy, 'QA'); store.addPerson('T001', '검증 정정', 'QA'); store.checkIn('T001', 'QA', 'staff_confirmed');
+    const original = store.summary().rows[0].firstRecognizedAt;
+    store.setAttendanceStatus({ attendanceDate: '2026-12-03', studentId: 'T001', action: 'unconfirmed', expectedCorrectionId: 0 }, 'QA');
+    store.close(); store = openLiveStore(path, () => Date.parse('2026-12-04T10:00:00+09:00'));
+    assert.equal(store.summary('2026-12-03').rows[0].status, 'unconfirmed');
+    assert.equal(store.summary('2026-12-03').rows[0].firstRecognizedAt, original);
+    store.changeJournal('2026-12-03', 'trash', store.journal('2026-12-03').revision, 'QA');
+    store.changeJournal('2026-12-03', 'purge', store.journal('2026-12-03').revision, 'QA');
+    assert.deepEqual(store.history({ attendanceDate: '2026-12-03', studentId: 'T001' }), []);
 });
 
 test('a server restart retains the administrator, roster, policy and original dated attendance', async t => {

@@ -46,7 +46,7 @@ export async function startLiveServer({ databasePath, port = 0, now = Date.now, 
         if (!selectedJournal) fail('저장된 기록 일지가 없습니다.', 404, 'NO_JOURNAL');
         const allMappings = store.mappings();
         return { mode: 'live', verificationOnly, now: store.timestamp(), today, todayJournalState: store.journal(today).state, timeZone: 'Asia/Seoul', policy: store.getSetting('policy'),
-            selectedJournal, summary: selectedJournal.state === 'active' ? store.summary(selectedDay) : null, journals: store.listJournals(), trash: store.listJournals('trash'),
+            selectedJournal, summary: selectedJournal.state === 'active' ? store.summary(selectedDay) : null, removedPeople: store.removedPeople(selectedDay), journals: store.listJournals(), trash: store.listJournals('trash'),
             people: store.people().map(p => { const mapping = allMappings.find(m => m.studentId === p.id); return { ...p,
                 fingerprint: mapping ? { state: mapping.state, expiresAt: mapping.expiresAt } : null }; }), device: device.state() };
     }
@@ -100,10 +100,12 @@ export async function startLiveServer({ databasePath, port = 0, now = Date.now, 
                 case '/api/people/import': fields(body, ['people', 'previewOnly']); if (typeof body.previewOnly !== 'boolean') fail('명단 확인 단계를 선택해주세요.'); result = store.importPeople(body.people, actor, body.previewOnly); break;
                 case '/api/people/deactivate': fields(body, ['studentId']); store.deactivate(body.studentId, actor); break;
                 case '/api/people/roster':
-                    fields(body, ['studentId', 'confirmation', 'action']);
+                    fields(body, ['studentId', 'confirmation', 'action', 'attendanceDate']);
                     if (body.confirmation !== body.studentId) fail('대상 학생 ID를 정확히 입력해주세요.');
-                    if (device.state().busy) fail('센서 작업이 끝난 뒤 명단을 처리해주세요.', 409);
-                    result = store.changePersonRoster(body.studentId, body.action, actor); break;
+                    result = store.changePersonRoster(body.studentId, body.action, actor, body.attendanceDate); break;
+                case '/api/attendance/status':
+                    fields(body, ['studentId', 'attendanceDate', 'action', 'expectedCorrectionId']);
+                    result = store.setAttendanceStatus(body, actor); break;
                 case '/api/manual':
                     fields(body, ['studentId', 'reason']);
                     if (!['sensor_unavailable', 'consent_alternative', 'staff_confirmed'].includes(body.reason)) fail('수기 확인 사유를 선택해주세요.');

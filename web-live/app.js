@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const statusNames = { pending: '확인 전', present: '정상 출석', excused: '지각 면제', unconfirmed: '미확인',
     review_required: '지각 여부 확인', reason_confirmed: '사유 확인 · 출석 전', active: '등록됨', enrolling: '등록 확인 중', reconcile: '정리 필요', delete_pending: '삭제 대기' };
 const reasonNames = { reported_reason: '전달받은 사유', outing: '외출 중', outing_return: '복귀 직후 확인' };
-const actionNames = { confirm_reason: '사유 확인', clear_reason: '사유 취소', waive_lateness: '지각 면제' };
+const actionNames = { confirm_reason: '사유 확인', clear_reason: '사유 취소', waive_lateness: '지각 면제', attendance_unconfirmed: '미확인으로 변경', attendance_restored: '출석 상태 복원', person_roster_delete: '명단에서 제외', person_roster_restore: '명단 복원' };
 const stages = { preparing: ['등록 준비 중', '센서에서 손가락을 떼고 기다려주세요.'], remove_first: ['손가락을 떼주세요', '손가락이 없는 상태를 먼저 확인합니다.'],
     place_first: ['손가락을 올려주세요', '유리창 가운데에 지문이 있는 넓은 부분을 평평하게 대주세요.'],
     remove_second: ['손가락을 완전히 떼주세요', '첫 번째 입력을 받았습니다.'], place_second: ['같은 손가락을 다시 올려주세요', '두 번째 입력이 일치하면 등록됩니다.'],
@@ -63,11 +63,21 @@ function confirmAction(title, description, expected, action) {
     confirmation = { expected, action }; $('confirm-title').textContent = title; $('confirm-description').textContent = description;
     $('confirm-label').textContent = `확인을 위해 ${expected}을(를) 입력해주세요.`; $('confirm-value').value = ''; $('confirm-dialog').showModal();
 }
-function personRosterAction(id, action) {
+function personRosterAction(id, action, attendanceDate = current.selectedJournal.day) {
     confirmAction(action === 'delete' ? '명단 삭제' : '명단 복원', action === 'delete' ?
-        '오늘 출석 명단과 사용 중인 학생 목록에서 제외합니다. 원 출석 시각·이력과 과거 날짜 기록은 보관하며, 삭제한 학생에서 복원할 수 있습니다.' :
-        '오늘 명단과 사용 중인 학생 목록에 복원합니다. 오늘의 기존 첫 출석이 있으면 그대로 유지합니다. 삭제한 지문은 다시 등록해야 합니다.', id,
-        async () => !!await mutate('/api/people/roster', { studentId: id, confirmation: id, action }, action === 'delete' ? '명단에서 삭제했습니다. 삭제한 학생에서 복원할 수 있습니다.' : '명단을 복원했습니다.'));
+        `${dateLabel(attendanceDate)} 출석 명단에서 제외합니다. 지문 등록은 유지하고, 원 출석 시각·이력은 보관합니다. 삭제한 명단에서 복원할 수 있습니다.` :
+        `${dateLabel(attendanceDate)} 명단에 복원합니다. 기존 첫 출석과 지문 등록은 그대로 유지합니다.`, id,
+        async () => !!await mutate('/api/people/roster', { studentId: id, confirmation: id, action, attendanceDate }, action === 'delete' ? '출석 명단에서 삭제했습니다. 지문은 그대로 유지됩니다.' : '명단을 복원했습니다.'));
+}
+function changeAttendanceStatus(row, attendanceDate, action) {
+    confirmAction(action === 'unconfirmed' ? '미확인으로 변경' : '출석 상태 복원', action === 'unconfirmed' ?
+        '현재 출석 상태를 미확인으로 변경합니다. 원 인식 시각과 사유는 보관하고 변경 이력을 남깁니다. 반복 인식으로 정정 상태를 덮어쓰지 않으며 출석 상태 복원으로 되돌릴 수 있습니다.' :
+        '미확인 정정을 해제하고 원 출석·사유에 따른 상태를 복원합니다. 최초 인식 시각은 변경하지 않습니다.', row.studentId,
+        async () => {
+            const reply = await mutate('/api/attendance/status', { attendanceDate, studentId: row.studentId, action, expectedCorrectionId: row.correctionRevision }, '출석 상태 변경 이력을 저장했습니다.');
+            if (reply && historyTarget?.id === row.studentId && historyTarget.day === attendanceDate) await showHistory(attendanceDate, row.studentId, row.label);
+            return !!reply;
+        });
 }
 function render(data) {
     current = data; clockAnchor = { time: Date.parse(data.now), tick: performance.now() };
@@ -95,31 +105,33 @@ function render(data) {
     $('recorded').replaceChildren(document.createTextNode((snapshot?.counts.recorded ?? 0) + ' '), Object.assign(document.createElement('small'), { textContent: '/ ' + (snapshot?.counts.expected ?? 0) }));
     $('confirmed').textContent = snapshot ? snapshot.counts.present + snapshot.counts.excused : 0;
     $('review').textContent = snapshot?.counts.reviewRequired ?? 0;
-    $('unconfirmed').textContent = snapshot?.checklistOpen ? snapshot.counts.unconfirmed : '—';
+    $('unconfirmed').textContent = snapshot && (snapshot.checklistOpen || snapshot.rows.some(row => row.manuallyUnconfirmed)) ? snapshot.counts.unconfirmed : '—';
     $('checklist').textContent = !snapshot ? '삭제된 기록 일지' : snapshot.checklistOpen ? `미확인 ${snapshot.counts.unconfirmed}명 · 사유 확인 후 출석 대기 ${snapshot.counts.reasonConfirmedAwaitingCheckIn}명` : '18:25부터 미확인 명단을 확인합니다.';
     const focus = document.activeElement?.closest('#roster button, #fingerprints button');
     const focusKey = focus && { id: focus.dataset.person, label: focus.textContent, table: focus.closest('tbody').id };
     const rows = (snapshot?.rows ?? []).map(row => {
         const tr = document.createElement('tr'); tr.append(personCell(row));
         const status = document.createElement('td'); status.append(badge(row.status)); tr.append(status);
-        tr.append(Object.assign(document.createElement('td'), { textContent: koreaTime(row.firstRecognizedAt) }), Object.assign(document.createElement('td'), { textContent: row.reasonConfirmed ? reasonNames[row.reasonCode] : '확인 없음' }));
+        tr.append(Object.assign(document.createElement('td'), { textContent: (row.manuallyUnconfirmed && row.firstRecognizedAt ? '원기록 ' : '') + koreaTime(row.firstRecognizedAt) }), Object.assign(document.createElement('td'), { textContent: row.reasonConfirmed ? reasonNames[row.reasonCode] : '확인 없음' }));
         const controls = Object.assign(document.createElement('div'), { className: 'row-actions' });
         if (day === data.today) controls.append(button('수기 출석', () => { manualTarget = row.studentId; $('manual-student').textContent = row.label + ' · ' + row.studentId; $('manual-dialog').showModal(); }, 'secondary', !data.policy));
         controls.append(button('사유 확인', () => { reasonTarget = { studentId: row.studentId, attendanceDate: day, expectedReviewId: row.reviewId }; $('reason-student').textContent = `${row.label} · ${dateLabel(day)}`; $('reason-code').value = row.reasonCode ?? 'reported_reason'; $('reason-dialog').showModal(); }));
         if (row.status === 'review_required' && row.reasonConfirmed) controls.append(button('지각 면제', () => mutate('/api/review', { studentId: row.studentId, attendanceDate: day, action: 'waive_lateness', expectedReviewId: row.reviewId }, '지각 면제 이력을 저장했습니다.')));
         if (row.reasonConfirmed) controls.append(button('사유 취소', () => mutate('/api/review', { studentId: row.studentId, attendanceDate: day, action: 'clear_reason', expectedReviewId: row.reviewId }, '사유 확인 취소 이력을 저장했습니다.')));
         controls.append(button('이력', () => showHistory(day, row.studentId, row.label), 'text-button'));
-        if (day === data.today) {
-            const person = data.people.find(p => p.id === row.studentId);
-            const remove = button('명단 삭제', () => personRosterAction(row.studentId, 'delete'), 'danger-outline', !!person?.fingerprint || d.busy || !person);
-            if (person?.fingerprint) remove.title = '지문 삭제 또는 센서 기록 정리를 먼저 완료해주세요.';
-            controls.append(remove);
-        }
+        if (['present', 'excused', 'review_required', 'reason_confirmed'].includes(row.status)) controls.append(button('미확인으로 변경', () => changeAttendanceStatus(row, day, 'unconfirmed'), 'secondary'));
+        if (row.manuallyUnconfirmed) controls.append(button('출석 상태 복원', () => changeAttendanceStatus(row, day, 'restore'), 'secondary'));
+        controls.append(button('명단 삭제', () => personRosterAction(row.studentId, 'delete', day), 'danger-outline'));
         for (const control of controls.children) control.dataset.person = row.studentId;
         const cell = document.createElement('td'); cell.append(controls); tr.append(cell); return tr;
     });
     $('roster').replaceChildren(...rows); $('roster-empty').hidden = !snapshot || rows.length > 0;
     renderPeople(data);
+    const removed = data.removedPeople ?? [];
+    $('attendance-removed-title').textContent = `${dateLabel(day)} 삭제한 명단 ${removed.length}명`;
+    $('attendance-removed-list').replaceChildren(...removed.map(person => {
+        const item = document.createElement('li'); item.append(document.createTextNode(`${person.label} · ${person.id} `), button('명단 복원', () => personRosterAction(person.id, 'restore', day), 'secondary')); return item;
+    }));
     if (focusKey) [...$(focusKey.table).querySelectorAll('button')].find(b => b.dataset.person === focusKey.id && b.textContent === focusKey.label)?.focus({ preventScroll: true });
     renderJob(d.job);
 }
@@ -167,18 +179,20 @@ function renderPeople(data) {
             confirmAction('지문 삭제', '센서에 저장된 이 학생의 지문을 삭제합니다. 출석 기록은 별도로 유지합니다. 실제 센서 삭제를 확인한 뒤 사이트의 연결 정보를 지웁니다.', person.id,
                 async () => { const reply = await mutate('/api/fingerprints/delete', { studentId: person.id, confirmation: person.id }, '센서 삭제 확인을 진행합니다.'); return !!reply; });
         }, 'danger-outline', !data.device.connected || data.device.busy));
-        if (!person.fingerprint) actions.append(button('명단 삭제', () => personRosterAction(person.id, 'delete'), 'danger-outline', data.device.busy));
+        const removed = data.removedPeople?.some(p => p.id === person.id);
+        const member = data.summary?.rows.some(row => row.studentId === person.id);
+        actions.append(button(removed ? '명단 복원' : '명단 삭제', () => personRosterAction(person.id, removed ? 'restore' : 'delete'), removed ? 'secondary' : 'danger-outline', !data.summary || (!removed && !member)));
         for (const action of actions.children) action.dataset.person = person.id;
         const cell = document.createElement('td'); cell.append(actions); row.append(cell); return row;
     }));
     $('person-form').querySelector('button').disabled = !data.policy || data.device.busy;
     $('bulk-preview').disabled = !data.policy || data.device.busy;
     $('bulk-save').disabled = !previewPeople || !data.policy || data.device.busy;
-    const removed = data.people.filter(p => !p.active);
-    $('removed-people-title').textContent = `삭제한 학생 ${removed.length}명`;
+    const removed = data.removedPeople ?? [];
+    $('removed-people-title').textContent = `${dateLabel(data.selectedJournal.day)} 삭제한 명단 ${removed.length}명`;
     $('removed-people').replaceChildren(...removed.map(person => {
         const item = document.createElement('li'); item.append(document.createTextNode(`${person.label} · ${person.id} `),
-            button('명단 복원', () => personRosterAction(person.id, 'restore'), 'secondary', data.device.busy)); return item;
+            button('명단 복원', () => personRosterAction(person.id, 'restore'), 'secondary')); return item;
     }));
 }
 function renderJob(job) {
