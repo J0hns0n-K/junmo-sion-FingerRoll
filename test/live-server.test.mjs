@@ -586,6 +586,103 @@ test('a manual confirmation crossing midnight keeps its captured day and does no
     store.ensureToday(); assert.equal(store.summary('2026-12-04').counts.recorded, 0);
 });
 
+test('changing an unused student ID preserves first attendance, reasons, corrections and fingerprint slot', async t => {
+    const f = await fixture(t); await enroll(f);
+    await f.post('/api/manual', { studentId: 'T001', reason: 'staff_confirmed' });
+    await f.post('/api/review', { attendanceDate: '2026-12-03', studentId: 'T001', action: 'confirm_reason', reasonCode: 'outing', expectedReviewId: 0 });
+    await f.post('/api/attendance/status', { attendanceDate: '2026-12-03', studentId: 'T001', action: 'unconfirmed', expectedCorrectionId: 0 });
+    const before = (await f.state()).summary.rows[0], mapping = f.store.mappings()[0];
+    const revision = f.store.peopleRevision();
+    assert.equal((await f.post('/api/people/id', { studentId: 'T001', newStudentId: 'T009', expectedPeopleRevision: revision })).status, 200);
+    const state = await f.state(), row = state.summary.rows[0];
+    assert.equal(state.people[0].id, 'T009'); assert.equal(state.people[0].label, '검증용 T001');
+    assert.deepEqual(row, { ...before, studentId: 'T009' });
+    assert.deepEqual({ ...f.store.mappings()[0] }, { ...mapping, studentId: 'T009' });
+    assert.deepEqual(f.transport.slots, [mapping.slot]);
+    const history = f.store.history({ attendanceDate: '2026-12-03', studentId: 'T009' });
+    assert.ok(history.some(e => e.action === 'confirm_reason')); assert.ok(history.some(e => e.action === 'attendance_unconfirmed'));
+    assert.ok(history.some(e => e.action === 'student_id_changed' && e.from === 'T001' && e.to === 'T009'));
+    assert.equal(f.store.checkIn('T009', 'QA').created, false);
+    assert.equal((await f.post('/api/manual', { studentId: 'T001', reason: 'staff_confirmed' })).status, 400);
+});
+
+test('occupied IDs exchange complete identities across past, trash and removed rosters without crossing attendance', async t => {
+    const f = await fixture(t); await enroll(f, 'T001'); await enroll(f, 'T002');
+    f.store.checkIn('T001', 'QA', 'staff_confirmed'); f.advance(180000); f.store.checkIn('T002', 'QA', 'staff_confirmed');
+    f.store.setFingerprintDamage('T002', true, 'QA');
+    const before = f.store.summary('2026-12-03').rows;
+    f.store.changePersonRoster('T001', 'delete', 'QA', '2026-12-03');
+    f.store.changeJournal('2026-12-03', 'trash', f.store.journal('2026-12-03').revision, 'QA');
+    f.setTime('2026-12-04T18:24:00+09:00'); await f.login('/api/login');
+    f.store.ensureToday(); f.store.checkIn('T002', 'QA', 'staff_confirmed');
+    const body = { studentId: 'T002', newStudentId: 'T001', expectedPeopleRevision: f.store.peopleRevision() };
+    const reply = await f.post('/api/people/id', body); assert.equal(reply.status, 200, await reply.clone().text()); assert.equal((await reply.json()).result.swapped, true);
+    const people = f.store.people(); assert.equal(people[0].label, '검증용 T002'); assert.equal(people[0].fingerprintDamaged, 1); assert.equal(people[1].label, '검증용 T001');
+    assert.equal(f.store.mappings().find(m => m.studentId === 'T001').slot, 2); assert.equal(f.store.mappings().find(m => m.studentId === 'T002').slot, 1);
+    f.store.changeJournal('2026-12-03', 'restore', f.store.journal('2026-12-03').revision, 'QA');
+    assert.equal(f.store.removedPeople('2026-12-03')[0].id, 'T002');
+    f.store.changePersonRoster('T002', 'restore', 'QA', '2026-12-03');
+    for (const original of before) {
+        const row = f.store.summary('2026-12-03').rows.find(r => r.studentId === (original.studentId === 'T001' ? 'T002' : 'T001'));
+        assert.equal(row.label, original.label); assert.equal(row.firstRecognizedAt, original.firstRecognizedAt); assert.equal(row.status, original.status);
+    }
+    assert.equal(f.store.summary().rows.find(r => r.studentId === 'T001').hasAttendance, true);
+    assert.equal(f.store.summary().rows.find(r => r.studentId === 'T002').hasAttendance, false);
+    assert.equal(f.store.checkIn('T001', 'QA').damaged, true);
+    await f.post('/api/device/start', {}); f.transport.scanQueue.push({ kind: 'match', slot: 1 });
+    const state = await until(f.state, s => s.summary.rows.find(r => r.studentId === 'T002').hasAttendance);
+    assert.equal(state.device.scanning, true);
+});
+
+test('ID changes validate input, authentication, revision and reject stale student actions after an exchange', async t => {
+    const f = await fixture(t); await f.add('T001'); await f.add('T002');
+    const body = { studentId: 'T001', newStudentId: 'T002', expectedPeopleRevision: f.store.peopleRevision() };
+    assert.equal((await f.post('/api/people/id', body, { Cookie: '' })).status, 401);
+    assert.equal((await f.post('/api/people/id', body, { 'X-FingerRoll-CSRF': 'bad' })).status, 403);
+    for (const extra of [{ newStudentId: '../bad' }, { newStudentId: 'T001' }, { studentId: 'missing' }, { label: 'rejected' }]) assert.equal((await f.post('/api/people/id', { ...body, ...extra })).status, 400);
+    assert.equal((await f.post('/api/people/id', { studentId: 'T001', newStudentId: 'T003' })).status, 409);
+    assert.equal((await f.post('/api/people/id', body)).status, 200);
+    assert.equal((await f.post('/api/people/id', body)).status, 409);
+    assert.equal((await f.post('/api/manual', { studentId: 'T001', reason: 'staff_confirmed', expectedPeopleRevision: body.expectedPeopleRevision })).status, 409);
+    assert.equal(f.store.summary().counts.recorded, 0);
+    assert.equal((await f.post('/api/manual', { studentId: 'T001', reason: 'staff_confirmed', expectedPeopleRevision: f.store.peopleRevision() })).status, 200);
+});
+
+test('pending sensor enrollment prevents renaming the identity captured by the asynchronous job', async t => {
+    const f = await fixture(t); await f.add('T001'); await f.post('/api/device/connect', {}); f.transport.waitEnrollment = true;
+    await f.post('/api/fingerprints/enroll', { studentId: 'T001', consentConfirmed: true });
+    assert.equal((await f.post('/api/people/id', { studentId: 'T001', newStudentId: 'T009', expectedPeopleRevision: f.store.peopleRevision() })).status, 409);
+    await f.post('/api/device/cancel', {}); await until(f.state, s => !s.device.busy);
+    assert.equal(f.store.people()[0].id, 'T001');
+});
+
+test('an interrupted ID exchange rolls all tables and identity revision back atomically', async t => {
+    const f = await fixture(t); await f.add('T001'); await f.add('T002'); f.store.checkIn('T001', 'QA', 'staff_confirmed');
+    const db = new DatabaseSync(join(f.folder, 'test.sqlite'));
+    const tables = ['people', 'journal_members', 'daily_attendance', 'reason_reviews', 'fingerprints', 'operations', 'live_settings', 'journals'];
+    const snapshot = () => tables.map(table => db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all());
+    const before = snapshot();
+    db.exec("CREATE TRIGGER fail_exchange BEFORE UPDATE OF student_id ON daily_attendance BEGIN SELECT RAISE(ABORT,'synthetic interruption'); END");
+    const response = await f.post('/api/people/id', { studentId: 'T001', newStudentId: 'T002', expectedPeopleRevision: f.store.peopleRevision() });
+    try { assert.equal(response.status, 400); assert.deepEqual(snapshot(), before); } finally { db.close(); }
+});
+
+test('exchanged IDs, fingerprint slots and original attendance persist after restarting the server', async t => {
+    const f = await fixture(t); await enroll(f, 'T001'); await f.add('T002');
+    const first = f.store.checkIn('T001', 'QA', 'staff_confirmed').record.firstRecognizedAt;
+    f.store.changeStudentId({ studentId: 'T001', newStudentId: 'T002', expectedPeopleRevision: f.store.peopleRevision() }, 'QA');
+    await f.close();
+    const restarted = await startLiveServer({ databasePath: join(f.folder, 'test.sqlite'), now: () => Date.parse('2026-12-03T18:30:00+09:00'), transport: new FakeTransport() });
+    try {
+        assert.equal(restarted.store.checkPassword(fixturePassword), true);
+        assert.equal(restarted.store.people().find(p => p.id === 'T002').label, '검증용 T001');
+        assert.equal(restarted.store.mappings()[0].studentId, 'T002'); assert.equal(restarted.store.mappings()[0].slot, 1);
+        assert.equal(restarted.store.summary().rows.find(r => r.studentId === 'T002').firstRecognizedAt, first);
+        assert.equal(restarted.store.checkIn('T002', 'QA', 'staff_confirmed').created, false);
+        assert.equal(restarted.store.history({ attendanceDate: '2026-12-03', studentId: 'T002' }).at(-1).from, 'T001');
+    } finally { await restarted.close(); }
+});
+
 test('a server restart retains the administrator, roster, policy and original dated attendance', async t => {
     const folder = await mkdtemp(join(tmpdir(), 'fingerroll-live-test-'));
     const path = join(folder, 'restart.sqlite');

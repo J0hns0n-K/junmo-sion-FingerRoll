@@ -45,7 +45,7 @@ export async function startLiveServer({ databasePath, port = 0, now = Date.now, 
         const selectedJournal = store.journal(selectedDay);
         if (!selectedJournal) fail('저장된 기록 일지가 없습니다.', 404, 'NO_JOURNAL');
         const allMappings = store.mappings();
-        return { mode: 'live', verificationOnly, remoteAccess: remoteState(), now: store.timestamp(), today, todayJournalState: store.journal(today).state, timeZone: 'Asia/Seoul', policy: store.getSetting('policy'),
+        return { mode: 'live', verificationOnly, peopleRevision: store.peopleRevision(), remoteAccess: remoteState(), now: store.timestamp(), today, todayJournalState: store.journal(today).state, timeZone: 'Asia/Seoul', policy: store.getSetting('policy'),
             selectedJournal, summary: selectedJournal.state === 'active' ? store.summary(selectedDay) : null, removedPeople: store.removedPeople(selectedDay), journals: store.listJournals(), trash: store.listJournals('trash'),
             people: store.people().map(p => { const mapping = allMappings.find(m => m.studentId === p.id); return { ...p,
                 fingerprint: mapping ? { state: mapping.state, expiresAt: mapping.expiresAt } : null }; }), device: device.state() };
@@ -92,11 +92,20 @@ export async function startLiveServer({ databasePath, port = 0, now = Date.now, 
                 attempts = []; const next = newSession(requestOrigin); return send(200, { csrf: next.csrf }, undefined, { 'Set-Cookie': next.cookie });
             }
             const actor = auth.actor;
+            // Browser mutations carry the identity revision captured before an ID exchange.
+            if (body?.studentId && url.pathname !== '/api/people/id' && Object.hasOwn(body, 'expectedPeopleRevision')) {
+                if (!Number.isSafeInteger(body.expectedPeopleRevision) || body.expectedPeopleRevision !== store.peopleRevision()) fail('학생 ID가 바뀌었습니다. 최신 명단을 확인한 뒤 다시 시도해주세요.', 409, 'STALE_PEOPLE');
+                delete body.expectedPeopleRevision;
+            }
             let result;
             switch (url.pathname) {
                 case '/api/logout': fields(body, []); sessions.delete(auth.token); return send(200, { loggedOut: true }, undefined, { 'Set-Cookie': `${cookieName}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${requestOrigin === publicOrigin ? '; Secure' : ''}` });
                 case '/api/policy': fields(body, ['responsibleRole', 'retentionDays', 'approvalConfirmed', 'separateConsent', 'alternativeAttendance', 'restrictedAccess', 'deletionProcedure']); result = store.savePolicy(body, actor); break;
                 case '/api/people': fields(body, ['studentId', 'label']); store.addPerson(body.studentId, body.label, actor); break;
+                case '/api/people/id':
+                    fields(body, ['studentId', 'newStudentId', 'expectedPeopleRevision']);
+                    if (device.state().busy || device.state().connecting) fail('센서 등록·삭제·연결 작업이 끝난 뒤 ID를 변경해주세요.', 409);
+                    result = store.changeStudentId(body, actor); break;
                 case '/api/people/import': fields(body, ['people', 'previewOnly']); if (typeof body.previewOnly !== 'boolean') fail('명단 확인 단계를 선택해주세요.'); result = store.importPeople(body.people, actor, body.previewOnly); break;
                 case '/api/people/deactivate': fields(body, ['studentId']); store.deactivate(body.studentId, actor); break;
                 case '/api/people/roster':

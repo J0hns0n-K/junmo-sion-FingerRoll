@@ -9,7 +9,7 @@ const stages = { preparing: ['등록 준비 중', '센서에서 손가락을 떼
     remove_second: ['손가락을 완전히 떼주세요', '첫 번째 입력을 받았습니다.'], place_second: ['같은 손가락을 다시 올려주세요', '두 번째 입력이 일치하면 등록됩니다.'],
     cancelling: ['등록을 취소하고 있습니다', '센서 정리가 끝날 때까지 USB를 연결해두세요.'] };
 let csrf, bootstrap, current, selectedDate, activePane = 'attendance', working = false, pollWorking = false,
-    reasonTarget, manualTarget, enrollTarget, activeJobId, confirmation, lastEventId, lastJobNoticeId, clockAnchor, toastTimer, historyTarget;
+    reasonTarget, manualTarget, enrollTarget, activeJobId, confirmation, lastEventId, lastJobNoticeId, clockAnchor, toastTimer, historyTarget, idTarget;
 const koreaTime = value => value ? new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(new Date(value)) : '—';
 let previewPeople = null;
 const koreaDate = value => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' }).format(new Date(value));
@@ -22,6 +22,7 @@ function toast(message, tone = 'info') {
 }
 function showPane(name) { activePane = name; $('attendance-pane').hidden = name !== 'attendance'; $('fingerprint-pane').hidden = name !== 'fingerprint'; $('attendance-tab').classList.toggle('active', name === 'attendance'); $('fingerprint-tab').classList.toggle('active', name === 'fingerprint'); }
 async function api(path, body) {
+    if (body?.studentId && current) body = { expectedPeopleRevision: current.peopleRevision, ...body };
     const response = await fetch(path, { cache: 'no-store', ...(body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-FingerRoll-CSRF': csrf ?? '' }, body: JSON.stringify(body) }) });
     const value = await response.json();
     if (!response.ok) {
@@ -81,7 +82,25 @@ function changeAttendanceStatus(row, attendanceDate, action) {
             return !!reply;
         });
 }
+function openStudentId(person) {
+    idTarget = { studentId: person.studentId ?? person.id, expectedPeopleRevision: current.peopleRevision };
+    $('id-student').textContent = `${person.label} · ${idTarget.studentId}`;
+    $('new-student-id').value = ''; updateIdPreview(); $('id-dialog').showModal(); $('new-student-id').focus();
+}
+function updateIdPreview() {
+    const next = $('new-student-id').value.trim();
+    const other = current?.people.find(person => person.id === next);
+    $('id-preview').textContent = !next ? '새 ID를 입력해주세요.' : next === idTarget?.studentId ? '현재 ID와 다른 ID를 입력해주세요.' : other ?
+        `${other.label} (${next}) 학생과 ID를 서로 바꿉니다. ${idTarget.studentId} ↔ ${next}` : `${idTarget?.studentId} → ${next}로 변경합니다.`;
+    $('id-save').disabled = !next || next === idTarget?.studentId;
+}
 function render(data) {
+    if (current && current.peopleRevision !== data.peopleRevision) {
+        for (const id of ['id-dialog', 'reason-dialog', 'manual-dialog', 'confirm-dialog']) $(id).close();
+        if (data.device.job?.status !== 'running') { $('enroll-dialog').close(); activeJobId = null; }
+        historyTarget = null; idTarget = null; confirmation = null;
+        $('history').replaceChildren(); $('audit-label').textContent = '학생의 ‘이력’을 눌러 확인해주세요.';
+    }
     current = data; clockAnchor = { time: Date.parse(data.now), tick: performance.now() };
     $('connection').textContent = `서버 연결됨 · ${koreaTime(data.now)} 갱신 · 센서 연결 노트북에 자동 저장`;
     $('policy-banner').hidden = !!data.policy;
@@ -122,6 +141,7 @@ function render(data) {
         const status = document.createElement('td'); status.append(badge(row.status)); tr.append(status);
         tr.append(Object.assign(document.createElement('td'), { textContent: (row.manuallyUnconfirmed && row.firstRecognizedAt ? '원기록 ' : '') + koreaTime(row.firstRecognizedAt) }), Object.assign(document.createElement('td'), { textContent: row.reasonConfirmed ? reasonNames[row.reasonCode] : '확인 없음' }));
         const controls = Object.assign(document.createElement('div'), { className: 'row-actions' });
+        controls.append(button('ID 변경', () => openStudentId(row), 'secondary', data.device.busy || data.device.connecting || !data.policy));
         if (day === data.today) controls.append(button('수기 출석', () => { manualTarget = row.studentId; $('manual-student').textContent = row.label + ' · ' + row.studentId; $('manual-dialog').showModal(); }, 'secondary', !data.policy));
         controls.append(button('사유 확인', () => { reasonTarget = { studentId: row.studentId, attendanceDate: day, expectedReviewId: row.reviewId }; $('reason-student').textContent = `${row.label} · ${dateLabel(day)}`; $('reason-code').value = row.reasonCode ?? 'reported_reason'; $('reason-dialog').showModal(); }));
         if (row.status === 'review_required' && row.reasonConfirmed) controls.append(button('지각 면제', () => mutate('/api/review', { studentId: row.studentId, attendanceDate: day, action: 'waive_lateness', expectedReviewId: row.reviewId }, '지각 면제 이력을 저장했습니다.')));
@@ -184,6 +204,7 @@ function renderPeople(data) {
         if (person.fingerprintDamaged) state.append(document.createElement('br'), badge('damaged'));
         row.append(Object.assign(document.createElement('td'), { textContent: person.fingerprint ? koreaDate(person.fingerprint.expiresAt) + '까지' : '—' }));
         const actions = Object.assign(document.createElement('div'), { className: 'row-actions' });
+        actions.append(button('ID 변경', () => openStudentId(person), 'secondary', data.device.busy || data.device.connecting || !data.policy));
         if (!person.fingerprint) actions.append(button('지문 등록', () => {
             enrollTarget = person.id; activeJobId = null; $('enroll-student').textContent = `${person.label} · ${person.id}`;
             $('enroll-consent').checked = false; $('enroll-before').hidden = false; $('enroll-progress').hidden = true;
@@ -227,10 +248,12 @@ function renderJob(job) {
     $('enroll-cancel').disabled = job.stage === 'cancelling';
 }
 async function showHistory(day, id, label) {
+    const revision = current.peopleRevision;
     historyTarget = { day, id }; $('audit-label').textContent = `${label} · ${dateLabel(day)}`;
     try {
         const events = await api(`/api/history?date=${encodeURIComponent(day)}&studentId=${encodeURIComponent(id)}`);
-        $('history').replaceChildren(...events.map(event => Object.assign(document.createElement('li'), { textContent: `${koreaDate(event.reviewedAt)} ${koreaTime(event.reviewedAt)} · ${actionNames[event.action]}${event.reasonCode ? ' / ' + reasonNames[event.reasonCode] : ''}` })));
+        if (revision !== current.peopleRevision || historyTarget?.day !== day || historyTarget?.id !== id) return;
+        $('history').replaceChildren(...events.map(event => Object.assign(document.createElement('li'), { textContent: `${koreaDate(event.reviewedAt)} ${koreaTime(event.reviewedAt)} · ${event.action === 'student_id_changed' ? `학생 ID 변경 ${event.from} → ${event.to}${event.swapped ? ' (맞교환)' : ''}` : actionNames[event.action]}${event.reasonCode ? ' / ' + reasonNames[event.reasonCode] : ''}` })));
         if (!events.length) $('history').append(Object.assign(document.createElement('li'), { textContent: '확인 이력이 없습니다.' }));
     } catch (e) { toast(e.message); }
 }
@@ -347,6 +370,13 @@ $('start-scan').addEventListener('click', () => mutate('/api/device/start', {}, 
 $('stop-scan').addEventListener('click', () => mutate('/api/device/stop', {}, '출석 인식을 중지했습니다.'));
 $('reason-form').addEventListener('submit', async event => { event.preventDefault(); if (await mutate('/api/review', { ...reasonTarget, action: 'confirm_reason', reasonCode: $('reason-code').value }, '사유 확인을 기록했습니다.')) { $('reason-dialog').close(); if (historyTarget) showHistory(historyTarget.day, historyTarget.id, historyTarget.id); } });
 $('manual-form').addEventListener('submit', async event => { event.preventDefault(); if (await mutate('/api/manual', { studentId: manualTarget, reason: $('manual-reason').value }, '오늘의 최초 출석 기록을 확인했습니다.')) $('manual-dialog').close(); });
+$('new-student-id').addEventListener('input', updateIdPreview);
+$('id-form').addEventListener('submit', async event => {
+    event.preventDefault(); if (!idTarget) return;
+    const target = { ...idTarget, newStudentId: $('new-student-id').value.trim() };
+    const reply = await mutate('/api/people/id', target, '학생 ID와 연결 기록을 함께 변경했습니다.');
+    if (reply) $('id-dialog').close();
+});
 $('confirm-form').addEventListener('submit', async event => { event.preventDefault(); if ($('confirm-value').value !== confirmation.expected) { toast('확인 내용을 정확히 입력해주세요.'); return; } if (await confirmation.action()) $('confirm-dialog').close(); });
 $('enroll-start').addEventListener('click', async () => {
     if (!$('enroll-consent').checked) { toast('등록 대상자의 동의와 보관 조건을 확인해주세요.'); return; }

@@ -1,0 +1,60 @@
+{
+  "experimentId": "student-id-change-01",
+  "dateKst": "2026-12-07",
+  "operator": "AI assistant",
+  "authorship": "AI-authored implementation, tests and documentation; user requested behavior, no verified student implementation",
+  "baseRevision": "55a6a715d7e6ad2551c2fe932ae90a5625cbbb93",
+  "sourceHashes": {
+    "src/live-store.mjs": "9fc7d5b225a126088e8136cbd3ba7d9fe9004549b878a3e5c775c15ed356ad00",
+    "src/live-server.mjs": "69530256eb9809b5a5b03a3099ba23519c46f2b33ec264d126c822eb1f208722",
+    "web-live/app.js": "0b59d30581480a1880fd62bdf5108493b74cb58bbe72cc962845437639f16763",
+    "web-live/index.html": "f9da6c0e5c13e72e2c014d03c261bc1725f6f2d0007c9429d70b92db8d8d5890",
+    "test/live-server.test.mjs": "e8bf4b74aa6b91568d5224f5ad0ce9cf8c3e0e28e795bff1ca808e6b7768fe71"
+  },
+  "inputs": "Temporary synthetic students T001/T002/T009 and FakeTransport only",
+  "command": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "practice/task-001a.test.mjs",
+    "practice/task-001a.validation.test.mjs",
+    "test/daily-attendance.test.mjs",
+    "test/demo-server.test.mjs",
+    "test/live-server.test.mjs",
+    "test/notification-preview.test.mjs",
+    "test/persistent-demo.test.mjs",
+    "test/remote-access.test.mjs",
+    "test/roster.test.mjs",
+    "test/synthetic-scan-client.test.mjs"
+  ],
+  "startedAtUtc": "2026-12-07T11:17:46.6341571Z",
+  "completedAtUtc": "2026-12-07T11:18:08.5942642Z",
+  "exitCode": 0,
+  "tests": 219,
+  "passed": 219,
+  "failed": 0,
+  "rawOutput": "software.tap",
+  "verified": [
+    "Unused ID rename preserves original attendance, reason reviews, manual corrections and slot",
+    "Occupied ID exchange follows identities through previous-day, trash and removed rosters",
+    "Damage state and mappings follow the correct student; fake next-day slot recognition still records the correct identity",
+    "Authentication, CSRF, validation, stale requests and pending sensor enrollment rejected",
+    "Synthetic database trigger failure rolls all changed tables, journal revision and identity revision back",
+    "Restart retains exchanged IDs, credentials, mappings, first attendance and audit trail"
+  ],
+  "localDeployment": {
+    "serverRestarted": true,
+    "privateBackupCreated": true,
+    "allExistingTableRowsUnchanged": true,
+    "administratorStillConfigured": true,
+    "newDialogServed": true,
+    "newButtonCodeServed": true
+  },
+  "limitations": [
+    "No real student ID exchange or real fingerprint writes were performed",
+    "No manual browser interaction with this new dialog in this run",
+    "External access setup remains separate and incomplete",
+    "Synthetic transport is not physical sensor or school deployment evidence"
+  ],
+  "initialTestFailures": "Two test-only issues: null-prototype SQLite result comparison and Windows cleanup before auxiliary SQLite close. Corrected; final 219 tests passed."
+}

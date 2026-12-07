@@ -25,6 +25,7 @@ export function openLiveStore(path, now = Date.now) {
     const audit = (actor, kind, day = null, studentId = null, detail = null) => db.prepare('INSERT INTO operations(at,actor,kind,day,student_id,detail) VALUES(?,?,?,?,?,?)').run(timestamp(), actor, kind, day, studentId, detail);
     const transaction = work => { db.exec('BEGIN IMMEDIATE'); try { const result = work(); db.exec('COMMIT'); return result; } catch (e) { db.exec('ROLLBACK'); throw e; } };
     const people = () => db.prepare('SELECT id,label,active,created_at AS createdAt,fingerprint_damaged AS fingerprintDamaged FROM people ORDER BY id').all();
+    const peopleRevision = () => getSetting('peopleRevision') ?? 0;
     const journal = day => db.prepare('SELECT day,state,revision,updated_at AS updatedAt FROM journals WHERE day=?').get(day);
     const touch = day => db.prepare('UPDATE journals SET revision=revision+1,updated_at=? WHERE day=?').run(timestamp(), day);
     function ensureToday() {
@@ -62,7 +63,36 @@ export function openLiveStore(path, now = Date.now) {
     }
     function requirePolicy() { const policy = getSetting('policy'); if (!policy) fail('운영 설정에서 승인·동의·대체 출석·보관 조건을 먼저 확인해주세요.', 'POLICY_REQUIRED', 409); return policy; }
     return {
-        timestamp, today, ensureToday, people, journal, getSetting, savePolicy, requirePolicy, requirePerson,
+        timestamp, today, ensureToday, people, peopleRevision, journal, getSetting, savePolicy, requirePolicy, requirePerson,
+        changeStudentId({ studentId, newStudentId, expectedPeopleRevision }, actor) {
+            requirePolicy(); validateStudentId(studentId); validateStudentId(newStudentId);
+            if (studentId === newStudentId) fail('현재 ID와 다른 ID를 입력해주세요.');
+            return transaction(() => {
+                if (!Number.isSafeInteger(expectedPeopleRevision) || expectedPeopleRevision !== peopleRevision()) fail('학생 ID가 바뀌었습니다. 최신 명단을 확인한 뒤 다시 시도해주세요.', 'STALE_PEOPLE', 409);
+                if (!db.prepare('SELECT 1 FROM people WHERE id=?').get(studentId)) fail('학생 ID를 확인해주세요.');
+                const swapped = !!db.prepare('SELECT 1 FROM people WHERE id=?').get(newStudentId);
+                // Move each complete identity, including removed/trash journals, in one SQLite transaction.
+                // No template bytes, slot numbers, timestamps, statuses or review links are changed.
+                const columns = [['people', 'id'], ['journal_members', 'student_id'], ['fingerprints', 'student_id'],
+                    ['daily_attendance', 'student_id'], ['reason_reviews', 'student_id'], ['operations', 'student_id']];
+                const temporary = '__id_change_' + randomBytes(24).toString('hex');
+                for (const [table, column] of columns) {
+                    if (db.prepare(`SELECT 1 FROM ${table} WHERE ${column}=?`).get(temporary)) fail('ID 변경을 다시 시도해주세요.', 'ID_CONFLICT', 409);
+                    if (!swapped && db.prepare(`SELECT 1 FROM ${table} WHERE ${column}=?`).get(newStudentId)) fail('새 ID에 연결된 기존 기록을 먼저 확인해주세요.', 'ID_CONFLICT', 409);
+                }
+                const days = db.prepare('SELECT DISTINCT day FROM journal_members WHERE student_id IN (?,?)').all(studentId, newStudentId);
+                const move = (from, to) => { for (const [table, column] of columns) db.prepare(`UPDATE ${table} SET ${column}=? WHERE ${column}=?`).run(to, from); };
+                move(studentId, temporary);
+                if (swapped) move(newStudentId, studentId);
+                move(temporary, newStudentId);
+                const revision = peopleRevision() + 1;
+                setSetting('peopleRevision', revision);
+                for (const { day } of days) touch(day);
+                audit(actor, 'student_id_changed', null, newStudentId, JSON.stringify({ from: studentId, to: newStudentId, swapped }));
+                if (swapped) audit(actor, 'student_id_changed', null, studentId, JSON.stringify({ from: newStudentId, to: studentId, swapped }));
+                return { studentId: newStudentId, swapped, peopleRevision: revision };
+            });
+        },
         hasAdmin: () => !!getSetting('admin'),
         setupAdmin(password) {
             if (getSetting('admin')) fail('관리자가 이미 설정되어 있습니다.', 'SETUP_COMPLETE', 409);
@@ -83,6 +113,7 @@ export function openLiveStore(path, now = Date.now) {
                 if (db.prepare('SELECT 1 FROM people WHERE id=?').get(id)) fail('이미 사용한 ID입니다. 다른 ID를 입력해주세요.');
                 db.prepare('INSERT INTO people(id,label,active,created_at) VALUES(?,?,1,?)').run(id, label.trim(), timestamp());
                 db.prepare('INSERT INTO journal_members(day,student_id,label) VALUES(?,?,?)').run(day, id, label.trim());
+                setSetting('peopleRevision', peopleRevision() + 1);
                 touch(day); audit(actor, 'person_added', day, id);
             });
         },
@@ -103,6 +134,7 @@ export function openLiveStore(path, now = Date.now) {
                     person.run(entry.studentId, entry.label, timestamp()); member.run(day, entry.studentId, entry.label);
                     audit(actor, 'person_added', day, entry.studentId);
                 }
+                setSetting('peopleRevision', peopleRevision() + 1);
                 touch(day);
                 return { preview: false, count: entries.length };
             });
@@ -215,7 +247,8 @@ export function openLiveStore(path, now = Date.now) {
         history(input) {
             const reviews = attendance.listReviewHistory(input);
             const corrections = db.prepare("SELECT at AS reviewedAt,kind AS action,actor AS reviewerId FROM operations WHERE day=? AND student_id=? AND kind IN ('attendance_unconfirmed','attendance_restored','attendance_confirmed','attendance_review_required','person_roster_delete','person_roster_restore') ORDER BY id").all(input.attendanceDate, input.studentId);
-            return [...reviews, ...corrections].sort((a, b) => Date.parse(a.reviewedAt) - Date.parse(b.reviewedAt));
+            const identityChanges = db.prepare("SELECT at AS reviewedAt,kind AS action,actor AS reviewerId,detail FROM operations WHERE student_id=? AND kind='student_id_changed' ORDER BY id").all(input.studentId).map(event => ({ ...event, ...JSON.parse(event.detail), detail: undefined }));
+            return [...reviews, ...corrections, ...identityChanges].sort((a, b) => Date.parse(a.reviewedAt) - Date.parse(b.reviewedAt));
         },
         changeJournal(day, action, revision, actor) {
             validateDate(day);

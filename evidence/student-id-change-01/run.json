@@ -1,0 +1,17 @@
+{
+  "startedAtUtc": "2026-12-07T11:17:46.6341571Z",
+  "exitCode": 0,
+  "files": [
+    "practice/task-001a.test.mjs",
+    "practice/task-001a.validation.test.mjs",
+    "test/daily-attendance.test.mjs",
+    "test/demo-server.test.mjs",
+    "test/live-server.test.mjs",
+    "test/notification-preview.test.mjs",
+    "test/persistent-demo.test.mjs",
+    "test/remote-access.test.mjs",
+    "test/roster.test.mjs",
+    "test/synthetic-scan-client.test.mjs"
+  ],
+  "completedAtUtc": "2026-12-07T11:18:08.5942642Z"
+}
