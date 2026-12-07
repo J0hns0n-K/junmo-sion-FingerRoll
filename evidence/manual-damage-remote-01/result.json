@@ -1,0 +1,92 @@
+{
+  "dateAsiaSeoul": "2026-12-07",
+  "recordedAtUtc": "2026-12-07T11:07:46.640Z",
+  "baseRevision": "0753914623935cda54a3e51aaed9b32d75d70769",
+  "operator": "AI assistant",
+  "sourceHashRepresentation": "Working-tree bytes",
+  "sourceSha256": {
+    "src/live-store.mjs": "5b774eae8b65781cfd330a5ba389ba4d386a1463965102f0c8f8d68f456a7e48",
+    "src/live-server.mjs": "a138301a263cbc409912c9d2f88f5537d2b0e584ef99b829ce24e480daba16f5",
+    "src/device-manager.mjs": "5f1a69f4d0ed251f97bb35d56555d1cfd3ca754773b03814a6f774654afccbd7",
+    "src/remote-access.mjs": "8b3dab417a1396c9e8f2446843d6b010e1bd51764064fac90f6e4804f3251d2b",
+    "scripts/start-fingerroll.mjs": "84a45643390e6730edd9f00fa573518b56aa928ef3fe935765e601ebafd1a7fb",
+    "scripts/configure-remote.mjs": "90c71ac2ebb175d46584e2ab3d5c586a4478ceafbf2178986b4bf96f16c71de2",
+    "web-live/app.js": "8be76d1296a530d55402c423bd11a8a3d608f4ebef17a77270605c805220079d",
+    "web-live/index.html": "660a0823800af8f73dac691c19a122fbc6fc4de2bd20d742bf7eb3ba8065b2ec",
+    "web-live/style.css": "1980f6f024393bbdbcf1a0dda7fc58b18c042b5d4b632472b4385c747adf6882",
+    "test/live-server.test.mjs": "ba6b5873300a3b3fc97f58b979d434f42cab8de21c94c3aec2e01216a27aa252",
+    "test/remote-access.test.mjs": "a33619cdf232a21a3b13d019427f1a144883c60bd015c63d07ac86b5d73a83dd"
+  },
+  "command": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "practice/task-001a.test.mjs",
+    "practice/task-001a.validation.test.mjs",
+    "test/daily-attendance.test.mjs",
+    "test/demo-server.test.mjs",
+    "test/live-server.test.mjs",
+    "test/notification-preview.test.mjs",
+    "test/persistent-demo.test.mjs",
+    "test/remote-access.test.mjs",
+    "test/roster.test.mjs",
+    "test/synthetic-scan-client.test.mjs"
+  ],
+  "software": {
+    "total": 213,
+    "passed": 213,
+    "failed": 0,
+    "additionalChecks": 14,
+    "syntheticOnly": true,
+    "startedAtUtc": "2026-12-07T11:07:33.332Z",
+    "completedAtUtc": "2026-12-07T11:07:46.640Z"
+  },
+  "browser": {
+    "separateQaDatabase": true,
+    "fakeTransport": true,
+    "observed": [
+      "Unconfirmed to manually confirmed with current first timestamp and summary update",
+      "Confirmed back to unconfirmed then lateness review without changing that first timestamp",
+      "Registered simulated fingerprint marked damaged, template retained, resume button available",
+      "Damage badge shown on attendance and fingerprint pages",
+      "External-access panel states setup is required"
+    ],
+    "actualFingerprintCapture": false
+  },
+  "remote": {
+    "configurationAndAutoStartCodePrepared": true,
+    "clientInstalled": false,
+    "accountAuthenticated": false,
+    "httpsPermissionConfirmed": false,
+    "tunnelStarted": false,
+    "externalPhoneConnectionVerified": false,
+    "currentServiceRemainsLocal": true,
+    "setupCommand": "node scripts/configure-remote.mjs",
+    "setupExit": 1,
+    "setupReason": "Tailscale client missing; one-time user installation and authentication required",
+    "installer": {
+      "source": "https://dl.tailscale.com/stable/tailscale-setup-1.106.4-amd64.msi",
+      "authenticode": "Valid",
+      "publisher": "Tailscale Inc.",
+      "sha256": "9686848637e3f499532ef714bfe30709b15515f2b9a7173da95cc0ca549ac3ad",
+      "osArchitecture": "X64",
+      "executed": false
+    }
+  },
+  "runtime": {
+    "privateSnapshot": true,
+    "allExistingColumnsAndRecordsComparedEqual": true,
+    "newDamageFlagDefaultZero": true,
+    "administratorPreserved": true,
+    "httpStatus": 200,
+    "realStudentStatusOrBiometricChanged": false
+  },
+  "limitations": [
+    "Remote CLI/process/HTTPS responses were mocked in automated tests",
+    "Installer signature verification is not installation or external availability evidence",
+    "No school deployment, multi-user identity system or recognition-rate claim",
+    "Damage is a minimal availability flag, not a medical diagnosis or automatic lateness exemption",
+    "Manual confirmations are administrator attendance checks, not sensor matches"
+  ],
+  "privacy": "No real student data, biometric templates, mapping, credentials, account identifiers, private URLs or database dumps included"
+}

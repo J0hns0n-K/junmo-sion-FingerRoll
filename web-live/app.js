@@ -1,9 +1,9 @@
 // AI-authored real-clock UI. Every mutation is authenticated and handled by the server.
 const $ = id => document.getElementById(id);
-const statusNames = { pending: '확인 전', present: '정상 출석', excused: '지각 면제', unconfirmed: '미확인',
+const statusNames = { pending: '확인 전', present: '정상 출석', confirmed: '확인됨', damaged: '지문 손상', excused: '지각 면제', unconfirmed: '미확인',
     review_required: '지각 여부 확인', reason_confirmed: '사유 확인 · 출석 전', active: '등록됨', enrolling: '등록 확인 중', reconcile: '정리 필요', delete_pending: '삭제 대기' };
 const reasonNames = { reported_reason: '전달받은 사유', outing: '외출 중', outing_return: '복귀 직후 확인' };
-const actionNames = { confirm_reason: '사유 확인', clear_reason: '사유 취소', waive_lateness: '지각 면제', attendance_unconfirmed: '미확인으로 변경', attendance_restored: '출석 상태 복원', person_roster_delete: '명단에서 제외', person_roster_restore: '명단 복원' };
+const actionNames = { confirm_reason: '사유 확인', clear_reason: '사유 취소', waive_lateness: '지각 면제', attendance_unconfirmed: '미확인으로 변경', attendance_restored: '출석 상태 복원', attendance_confirmed: '수기로 확인됨', attendance_review_required: '수기로 지각 여부 확인', person_roster_delete: '명단에서 제외', person_roster_restore: '명단 복원' };
 const stages = { preparing: ['등록 준비 중', '센서에서 손가락을 떼고 기다려주세요.'], remove_first: ['손가락을 떼주세요', '손가락이 없는 상태를 먼저 확인합니다.'],
     place_first: ['손가락을 올려주세요', '유리창 가운데에 지문이 있는 넓은 부분을 평평하게 대주세요.'],
     remove_second: ['손가락을 완전히 떼주세요', '첫 번째 입력을 받았습니다.'], place_second: ['같은 손가락을 다시 올려주세요', '두 번째 입력이 일치하면 등록됩니다.'],
@@ -70,7 +70,9 @@ function personRosterAction(id, action, attendanceDate = current.selectedJournal
         async () => !!await mutate('/api/people/roster', { studentId: id, confirmation: id, action, attendanceDate }, action === 'delete' ? '출석 명단에서 삭제했습니다. 지문은 그대로 유지됩니다.' : '명단을 복원했습니다.'));
 }
 function changeAttendanceStatus(row, attendanceDate, action) {
-    confirmAction(action === 'unconfirmed' ? '미확인으로 변경' : '출석 상태 복원', action === 'unconfirmed' ?
+    const titles = { unconfirmed: '미확인으로 변경', restore: '출석 상태 복원', confirmed: '확인됨으로 변경', review_required: '지각 여부 확인으로 변경' };
+    confirmAction(titles[action], ['confirmed', 'review_required'].includes(action) ?
+        '담당자가 출석을 수기로 확인하는 작업입니다. 오늘 최초 기록이 없으면 현재 한국 시각으로 저장하고, 이미 있으면 최초 시각을 보존합니다. 확인 이력에 수기 작업으로 남깁니다.' : action === 'unconfirmed' ?
         '현재 출석 상태를 미확인으로 변경합니다. 원 인식 시각과 사유는 보관하고 변경 이력을 남깁니다. 반복 인식으로 정정 상태를 덮어쓰지 않으며 출석 상태 복원으로 되돌릴 수 있습니다.' :
         '미확인 정정을 해제하고 원 출석·사유에 따른 상태를 복원합니다. 최초 인식 시각은 변경하지 않습니다.', row.studentId,
         async () => {
@@ -83,6 +85,11 @@ function render(data) {
     current = data; clockAnchor = { time: Date.parse(data.now), tick: performance.now() };
     $('connection').textContent = `서버 연결됨 · ${koreaTime(data.now)} 갱신 · 센서 연결 노트북에 자동 저장`;
     $('policy-banner').hidden = !!data.policy;
+    const access = data.remoteAccess;
+    $('remote-message').textContent = access?.message ?? '다른 기기 접속 설정을 확인해주세요.';
+    $('remote-link').hidden = !access?.url && !access?.setupUrl;
+    if (access?.ready && access.url) { $('remote-link').href = access.url; $('remote-link').textContent = access.url; }
+    else if (access?.setupUrl) { $('remote-link').href = access.setupUrl; $('remote-link').textContent = '최초 HTTPS 연결 설정 열기'; }
     const d = data.device;
     $('device-chip').textContent = data.verificationOnly ? '검증 환경 · 가상 센서' : d.connecting ? '센서 연결 중' : d.connected ? '센서 연결됨' : '센서 미연결';
     $('device-chip').classList.toggle('offline', !d.connected);
@@ -93,7 +100,7 @@ function render(data) {
     $('connect-device').disabled = d.connecting || d.busy;
     $('start-scan').hidden = d.scanning; $('stop-scan').hidden = !d.scanning;
     $('start-scan').disabled = !d.connected || d.busy || !data.policy || data.todayJournalState !== 'active';
-    if (d.lastEvent && lastEventId !== d.lastEvent.id) { lastEventId = d.lastEvent.id; toast(d.lastEvent.message, d.lastEvent.kind === 'unknown' ? 'warning' : 'info'); }
+    if (d.lastEvent && lastEventId !== d.lastEvent.id) { lastEventId = d.lastEvent.id; toast(d.lastEvent.message, ['unknown', 'damaged'].includes(d.lastEvent.kind) ? 'warning' : 'info'); }
     renderJournals(data);
     const snapshot = data.summary;
     const day = data.selectedJournal.day;
@@ -111,6 +118,7 @@ function render(data) {
     const focusKey = focus && { id: focus.dataset.person, label: focus.textContent, table: focus.closest('tbody').id };
     const rows = (snapshot?.rows ?? []).map(row => {
         const tr = document.createElement('tr'); tr.append(personCell(row));
+        if (row.fingerprintDamaged) tr.firstElementChild.append(badge('damaged', day === data.today ? '지문 손상' : '현재 지문 손상'));
         const status = document.createElement('td'); status.append(badge(row.status)); tr.append(status);
         tr.append(Object.assign(document.createElement('td'), { textContent: (row.manuallyUnconfirmed && row.firstRecognizedAt ? '원기록 ' : '') + koreaTime(row.firstRecognizedAt) }), Object.assign(document.createElement('td'), { textContent: row.reasonConfirmed ? reasonNames[row.reasonCode] : '확인 없음' }));
         const controls = Object.assign(document.createElement('div'), { className: 'row-actions' });
@@ -119,8 +127,13 @@ function render(data) {
         if (row.status === 'review_required' && row.reasonConfirmed) controls.append(button('지각 면제', () => mutate('/api/review', { studentId: row.studentId, attendanceDate: day, action: 'waive_lateness', expectedReviewId: row.reviewId }, '지각 면제 이력을 저장했습니다.')));
         if (row.reasonConfirmed) controls.append(button('사유 취소', () => mutate('/api/review', { studentId: row.studentId, attendanceDate: day, action: 'clear_reason', expectedReviewId: row.reviewId }, '사유 확인 취소 이력을 저장했습니다.')));
         controls.append(button('이력', () => showHistory(day, row.studentId, row.label), 'text-button'));
-        if (['present', 'excused', 'review_required', 'reason_confirmed'].includes(row.status)) controls.append(button('미확인으로 변경', () => changeAttendanceStatus(row, day, 'unconfirmed'), 'secondary'));
-        if (row.manuallyUnconfirmed) controls.append(button('출석 상태 복원', () => changeAttendanceStatus(row, day, 'restore'), 'secondary'));
+        if (['pending', 'unconfirmed', 'reason_confirmed'].includes(row.status)) {
+            const canConfirm = day === data.today || !!row.firstRecognizedAt;
+            controls.append(button('확인됨으로 변경', () => changeAttendanceStatus(row, day, 'confirmed'), 'secondary', !canConfirm));
+            controls.append(button('지각 여부 확인으로 변경', () => changeAttendanceStatus(row, day, 'review_required'), 'secondary', !canConfirm));
+        }
+        if (['present', 'confirmed', 'excused', 'review_required', 'reason_confirmed'].includes(row.status)) controls.append(button('미확인으로 변경', () => changeAttendanceStatus(row, day, 'unconfirmed'), 'secondary'));
+        if (row.hasStatusCorrection) controls.append(button('출석 상태 복원', () => changeAttendanceStatus(row, day, 'restore'), 'secondary'));
         controls.append(button('명단 삭제', () => personRosterAction(row.studentId, 'delete', day), 'danger-outline'));
         for (const control of controls.children) control.dataset.person = row.studentId;
         const cell = document.createElement('td'); cell.append(controls); tr.append(cell); return tr;
@@ -160,7 +173,7 @@ function renderPeople(data) {
     const query = $('people-search').value.trim().toLocaleLowerCase();
     const filter = $('people-filter').value;
     const active = all.filter(p => (!query || `${p.id} ${p.label}`.toLocaleLowerCase().includes(query)) &&
-        (filter === 'all' || (filter === 'unregistered' && !p.fingerprint) || (filter === 'active' && p.fingerprint?.state === 'active') ||
+        (filter === 'all' || (filter === 'unregistered' && !p.fingerprint) || (filter === 'active' && p.fingerprint?.state === 'active' && !p.fingerprintDamaged) || (filter === 'damaged' && p.fingerprintDamaged) ||
         (filter === 'attention' && p.fingerprint && p.fingerprint.state !== 'active')));
     const registered = all.filter(p => p.fingerprint?.state === 'active').length;
     $('people-summary').textContent = `전체 ${all.length}명 · 등록됨 ${registered}명 · 미등록 ${all.filter(p => !p.fingerprint).length}명 · 검색 결과 ${active.length}명`;
@@ -168,6 +181,7 @@ function renderPeople(data) {
     $('fingerprints').replaceChildren(...active.map(person => {
         const row = document.createElement('tr'); row.append(personCell(person));
         const state = document.createElement('td'); state.append(person.fingerprint ? badge(person.fingerprint.state) : badge('pending', '미등록')); row.append(state);
+        if (person.fingerprintDamaged) state.append(document.createElement('br'), badge('damaged'));
         row.append(Object.assign(document.createElement('td'), { textContent: person.fingerprint ? koreaDate(person.fingerprint.expiresAt) + '까지' : '—' }));
         const actions = Object.assign(document.createElement('div'), { className: 'row-actions' });
         if (!person.fingerprint) actions.append(button('지문 등록', () => {
@@ -179,6 +193,12 @@ function renderPeople(data) {
             confirmAction('지문 삭제', '센서에 저장된 이 학생의 지문을 삭제합니다. 출석 기록은 별도로 유지합니다. 실제 센서 삭제를 확인한 뒤 사이트의 연결 정보를 지웁니다.', person.id,
                 async () => { const reply = await mutate('/api/fingerprints/delete', { studentId: person.id, confirmation: person.id }, '센서 삭제 확인을 진행합니다.'); return !!reply; });
         }, 'danger-outline', !data.device.connected || data.device.busy));
+        if (person.fingerprint?.state === 'active' || person.fingerprintDamaged) actions.append(button(person.fingerprintDamaged ? '지문 사용 재개' : '지문 손상으로 표시', () => {
+            confirmAction(person.fingerprintDamaged ? '지문 사용 재개' : '지문 손상 상태', person.fingerprintDamaged ?
+                '등록 지문을 다시 자동 출석에 사용할 수 있게 합니다. 지문 등록 자체는 변경하지 않습니다.' :
+                '이 학생의 지문 인식 결과를 자동 출석에 반영하지 않고 수기로 확인합니다. 지문을 삭제하지 않으며 손상 상세 사유는 저장하지 않습니다.', person.id,
+                async () => !!await mutate('/api/fingerprints/damage', { studentId: person.id, damaged: !person.fingerprintDamaged }, '지문 사용 상태를 저장했습니다.'));
+        }, 'secondary'));
         const removed = data.removedPeople?.some(p => p.id === person.id);
         const member = data.summary?.rows.some(row => row.studentId === person.id);
         actions.append(button(removed ? '명단 복원' : '명단 삭제', () => personRosterAction(person.id, removed ? 'restore' : 'delete'), removed ? 'secondary' : 'danger-outline', !data.summary || (!removed && !member)));
@@ -221,6 +241,7 @@ async function openSettings() {
     $('settings-error').textContent = ''; $('settings-dialog').showModal();
 }
 async function boot() {
+    if (['http:', 'https:'].includes(location.protocol)) $('startup-link').href = location.origin + '/';
     if (location.protocol === 'file:') {
         $('startup-help').hidden = false; $('login-form').hidden = true;
         $('startup-message').textContent = '지금은 사이트가 아닌 HTML 파일을 열었습니다. 아래 실행 주소로 접속해주세요. 비밀번호는 실행된 사이트에서 입력합니다.';

@@ -5,3 +5,7 @@
 
 /* AI-authored editable batch roster and recoverable roster removal. */
 .bulk-input-table{white-space:normal;margin-bottom:14px}.bulk-input-table td{padding:10px 8px}.bulk-input-table input{width:100%;min-width:130px}.bulk-input-table th:first-child{width:28%}.paste-details{margin-top:18px}.paste-details summary,.removed-card summary{cursor:pointer;font-weight:600}.paste-details button{margin-top:10px}.removed-card{margin-top:18px;padding:18px 22px}.removed-card ul{padding-left:20px}.removed-card li{margin:12px 0}.removed-card li button{margin-left:12px}@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+
+.status.confirmed{background:#e1f2e7;color:#22764a}.status.damaged{background:#fbf0d9;color:#9c6c21}
+
+.remote-panel{padding:15px 20px;margin-top:16px;border:1px solid #dce5df;border-radius:12px;background:#fff}.remote-panel p{margin:5px 0;font-size:.875rem;color:#62766d}.remote-panel a{overflow-wrap:anywhere;color:#176a51}

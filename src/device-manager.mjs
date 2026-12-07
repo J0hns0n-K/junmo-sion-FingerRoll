@@ -140,6 +140,7 @@ export function createDeviceManager(store, { transport = new SerialDevice(), now
                 const mapping = matchingMappings().find(m => m.slot === reply.slot && m.state === 'active' && Date.parse(m.expiresAt) > now());
                 if (!mapping) { notice('unknown', '사이트에 연결된 유효한 등록 정보가 없습니다. 담당자에게 확인해주세요.'); return; }
                 const result = store.checkIn(mapping.studentId, 'SENSOR', 'fingerprint');
+                if (result.damaged) { notice('damaged', '지문 손상 상태여서 자동 출석을 반영하지 않았습니다. 담당자가 수기로 확인해주세요.'); return; }
                 if (result.excluded) { notice('excluded', '이 날짜 명단에서 제외된 학생입니다. 출석을 추가하지 않았습니다.'); return; }
                 notice(result.created ? 'recorded' : 'duplicate', result.created ? `${mapping.studentId} 출석을 기록했습니다.` : `${mapping.studentId} 오늘 첫 출석 기록을 유지했습니다.`);
             } else if (reply.kind === 'unknown') notice('unknown', '등록되지 않은 지문입니다. 수기 출석이나 담당자 확인을 이용해주세요.');

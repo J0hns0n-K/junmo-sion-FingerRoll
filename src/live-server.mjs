@@ -10,7 +10,7 @@ const fail = (message, status = 400, code = 'INVALID_INPUT') => { throw Object.a
 function fields(body, allowed) {
     if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => !allowed.includes(key))) fail('허용되지 않은 입력입니다.');
 }
-export async function startLiveServer({ databasePath, port = 0, now = Date.now, transport, verificationOnly = false, publicOrigin = null } = {}) {
+export async function startLiveServer({ databasePath, port = 0, now = Date.now, transport, verificationOnly = false, publicOrigin = null, remoteState = () => ({ enabled: false, ready: false }) } = {}) {
     if (!databasePath || databasePath === ':memory:') throw new Error('별도 파일형 저장소가 필요합니다.');
     if (publicOrigin !== null) {
         let candidate;
@@ -45,7 +45,7 @@ export async function startLiveServer({ databasePath, port = 0, now = Date.now, 
         const selectedJournal = store.journal(selectedDay);
         if (!selectedJournal) fail('저장된 기록 일지가 없습니다.', 404, 'NO_JOURNAL');
         const allMappings = store.mappings();
-        return { mode: 'live', verificationOnly, now: store.timestamp(), today, todayJournalState: store.journal(today).state, timeZone: 'Asia/Seoul', policy: store.getSetting('policy'),
+        return { mode: 'live', verificationOnly, remoteAccess: remoteState(), now: store.timestamp(), today, todayJournalState: store.journal(today).state, timeZone: 'Asia/Seoul', policy: store.getSetting('policy'),
             selectedJournal, summary: selectedJournal.state === 'active' ? store.summary(selectedDay) : null, removedPeople: store.removedPeople(selectedDay), journals: store.listJournals(), trash: store.listJournals('trash'),
             people: store.people().map(p => { const mapping = allMappings.find(m => m.studentId === p.id); return { ...p,
                 fingerprint: mapping ? { state: mapping.state, expiresAt: mapping.expiresAt } : null }; }), device: device.state() };
@@ -122,6 +122,7 @@ export async function startLiveServer({ databasePath, port = 0, now = Date.now, 
                 case '/api/device/start': fields(body, []); device.scanStart(); break;
                 case '/api/device/stop': fields(body, []); device.scanStop(); break;
                 case '/api/fingerprints/enroll': fields(body, ['studentId', 'consentConfirmed']); result = await device.enroll(body.studentId, body.consentConfirmed, actor); break;
+                case '/api/fingerprints/damage': fields(body, ['studentId', 'damaged']); result = store.setFingerprintDamage(body.studentId, body.damaged, actor); break;
                 case '/api/fingerprints/delete': fields(body, ['studentId', 'confirmation']); if (body.confirmation !== body.studentId) fail('삭제할 학생 ID를 정확히 입력해주세요.'); result = await device.remove(body.studentId, actor); break;
                 case '/api/device/cancel': fields(body, []); result = await device.cancel(); break;
                 default: return send(404, { error: '없는 기능입니다.' });

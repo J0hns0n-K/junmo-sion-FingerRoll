@@ -521,6 +521,71 @@ test('manual unconfirmed state persists in the private store and date purge remo
     assert.deepEqual(store.history({ attendanceDate: '2026-12-03', studentId: 'T001' }), []);
 });
 
+test('unconfirmed students can be manually confirmed or sent to lateness review with one immutable first attendance', async t => {
+    for (const action of ['confirmed', 'review_required']) {
+        const f = await fixture(t, { initialTime: '2026-12-03T18:26:00+09:00' }); await f.add('T001');
+        const body = { attendanceDate: '2026-12-03', studentId: 'T001', action, expectedCorrectionId: 0 };
+        assert.equal((await f.post('/api/attendance/status', body)).status, 200);
+        const first = (await f.state()).summary.rows[0]; assert.equal(first.status, action); assert.equal(first.hasAttendance, true); assert.equal(first.firstRecognizedAt, f.store.timestamp());
+        f.advance(60000); await f.post('/api/manual', { studentId: 'T001', reason: 'staff_confirmed' });
+        assert.equal((await f.state()).summary.rows[0].firstRecognizedAt, first.firstRecognizedAt);
+        assert.equal((await f.state()).journals[0].recorded, 1);
+        const history = f.store.history({ attendanceDate: '2026-12-03', studentId: 'T001' }); assert.equal(history[0].action, action === 'confirmed' ? 'attendance_confirmed' : 'attendance_review_required');
+        assert.equal((await f.post('/api/attendance/status', { ...body, expectedCorrectionId: 0 })).status, 409);
+    }
+});
+test('manual confirmation from a corrected existing scan retains its original time and can restore the source status', async t => {
+    const f = await fixture(t); await f.add('T001'); await f.post('/api/manual', { studentId: 'T001', reason: 'staff_confirmed' });
+    const first = (await f.state()).summary.rows[0];
+    const base = { attendanceDate: '2026-12-03', studentId: 'T001' };
+    await f.post('/api/attendance/status', { ...base, action: 'unconfirmed', expectedCorrectionId: 0 });
+    let row = (await f.state()).summary.rows[0]; f.advance(180000);
+    assert.equal((await f.post('/api/attendance/status', { ...base, action: 'review_required', expectedCorrectionId: row.correctionRevision })).status, 200);
+    row = (await f.state()).summary.rows[0]; assert.equal(row.status, 'review_required'); assert.equal(row.firstRecognizedAt, first.firstRecognizedAt);
+    await f.post('/api/attendance/status', { ...base, action: 'restore', expectedCorrectionId: row.correctionRevision });
+    assert.equal((await f.state()).summary.rows[0].status, 'present');
+});
+test('manual confirmation does not invent attendance times for a past day without a scan', async t => {
+    const f = await fixture(t); await f.add('T001'); f.setTime('2026-12-04T12:00:00+09:00'); await f.login('/api/login');
+    assert.equal((await f.post('/api/attendance/status', { attendanceDate: '2026-12-03', studentId: 'T001', action: 'confirmed', expectedCorrectionId: 0 })).status, 400);
+    assert.equal((await f.state('2026-12-03')).summary.counts.recorded, 0);
+});
+test('damaged fingerprints do not record attendance, while another student and manual attendance still work', async t => {
+    const f = await fixture(t); await enroll(f, 'T001'); await enroll(f, 'T002');
+    const mappings = f.store.mappings();
+    assert.equal((await f.post('/api/fingerprints/damage', { studentId: 'T001', damaged: true })).status, 200);
+    assert.deepEqual(f.store.mappings(), mappings); assert.equal((await f.state()).people.find(p => p.id === 'T001').fingerprintDamaged, 1);
+    await f.post('/api/device/start', {}); f.transport.scanQueue.push({ kind: 'match', slot: 1 });
+    let state = await until(f.state, s => s.device.lastEvent?.kind === 'damaged'); assert.equal(state.device.scanning, true); assert.equal(state.summary.counts.recorded, 0);
+    f.transport.scanQueue.push({ kind: 'match', slot: 2 }); await until(f.state, s => s.summary.counts.recorded === 1);
+    await f.post('/api/attendance/status', { attendanceDate: '2026-12-03', studentId: 'T001', action: 'confirmed', expectedCorrectionId: 0 });
+    state = await f.state(); assert.equal(state.summary.counts.recorded, 2); assert.equal(state.summary.rows.find(r => r.studentId === 'T001').status, 'confirmed');
+    assert.equal((await f.post('/api/fingerprints/damage', { studentId: 'T001', damaged: false })).status, 200);
+    assert.equal((await f.state()).people.find(p => p.id === 'T001').fingerprintDamaged, 0);
+});
+test('damage controls enforce registration, authentication and minimal input and clear after verified fingerprint deletion', async t => {
+    const f = await fixture(t); await f.add('T001');
+    assert.equal((await f.post('/api/fingerprints/damage', { studentId: 'T001', damaged: true })).status, 409);
+    await f.post('/api/device/connect', {}); await f.post('/api/fingerprints/enroll', { studentId: 'T001', consentConfirmed: true }); await until(f.state, s => s.device.job?.status !== 'running');
+    const body = { studentId: 'T001', damaged: true };
+    assert.equal((await f.post('/api/fingerprints/damage', body, { Cookie: '' })).status, 401);
+    assert.equal((await f.post('/api/fingerprints/damage', body, { 'X-FingerRoll-CSRF': 'bad' })).status, 403);
+    assert.equal((await f.post('/api/fingerprints/damage', { ...body, medicalDetails: 'not accepted' })).status, 400);
+    await f.post('/api/fingerprints/damage', body); await f.post('/api/fingerprints/delete', { studentId: 'T001', confirmation: 'T001' }); await until(f.state, s => s.device.job?.status !== 'running');
+    assert.equal((await f.state()).people[0].fingerprintDamaged, 0);
+});
+
+test('a manual confirmation crossing midnight keeps its captured day and does not create tomorrow attendance', async t => {
+    const folder = await mkdtemp(join(tmpdir(), 'fingerroll-live-test-'));
+    const midnight = Date.parse('2026-12-04T00:00:00+09:00'); let time = midnight - 1, flip = false;
+    const store = openLiveStore(join(folder, 'midnight.sqlite'), () => { const value = time; if (flip) time = midnight; return value; });
+    t.after(async () => { store.close(); await removeFixtureDirectory(folder); });
+    store.savePolicy(policy, 'QA'); store.addPerson('T001', '검증 자정', 'QA'); flip = true;
+    store.setAttendanceStatus({ attendanceDate: '2026-12-03', studentId: 'T001', action: 'confirmed', expectedCorrectionId: 0 }, 'QA');
+    assert.equal(Date.parse(store.summary('2026-12-03').rows[0].firstRecognizedAt), midnight - 1);
+    store.ensureToday(); assert.equal(store.summary('2026-12-04').counts.recorded, 0);
+});
+
 test('a server restart retains the administrator, roster, policy and original dated attendance', async t => {
     const folder = await mkdtemp(join(tmpdir(), 'fingerroll-live-test-'));
     const path = join(folder, 'restart.sqlite');
