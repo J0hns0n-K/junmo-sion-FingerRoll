@@ -1,0 +1,47 @@
+{
+  "experimentId": "remote-https-01",
+  "dateKst": "2026-12-09",
+  "verifiedAtUtc": "2026-12-09T05:44:21.830Z",
+  "sourceRevision": "c2403670ed96c64032d03afe6873cdaf1888acae",
+  "operator": "User completed Tailscale login and Funnel Enable; AI restarted existing server and verified HTTPS",
+  "sourceHashes": {
+    "scripts/configure-remote.mjs": "90c71ac2ebb175d46584e2ab3d5c586a4478ceafbf2178986b4bf96f16c71de2",
+    "scripts/start-fingerroll.mjs": "84a45643390e6730edd9f00fa573518b56aa928ef3fe935765e601ebafd1a7fb",
+    "src/remote-access.mjs": "8b3dab417a1396c9e8f2446843d6b010e1bd51764064fac90f6e4804f3251d2b",
+    "src/live-server.mjs": "69530256eb9809b5a5b03a3099ba23519c46f2b33ec264d126c822eb1f208722"
+  },
+  "command": "node scripts/start-fingerroll.mjs",
+  "inputs": "Existing configured server; unauthenticated HTTPS requests only; no password or private roster transmitted in verification",
+  "method": "Public A lookup using dns.Resolver with 1.1.1.1/8.8.8.8; node:https connected to returned address with original hostname as SNI and default certificate validation; browser opened configured HTTPS origin",
+  "observed": {
+    "automaticStartupReady": true,
+    "publicDnsResolved": true,
+    "requests": [
+      {
+        "path": "/api/bootstrap",
+        "status": 200,
+        "remoteAccess": true,
+        "authenticated": false,
+        "needsSetup": false
+      },
+      {
+        "path": "/api/state",
+        "status": 401,
+        "error": "관리자 로그인이 필요합니다."
+      },
+      {
+        "path": "/",
+        "status": 200,
+        "loginPage": true
+      }
+    ],
+    "browserLoginPage": true
+  },
+  "privacy": "Actual hostname, account, node identifiers and runtime remote.json excluded from Git. No student attendance, ID or fingerprint writes performed.",
+  "limitations": [
+    "HTTPS checks ran on the server laptop via public DNS addresses, not on a separate physical phone/computer",
+    "Actual remote password login or roster/device management was not performed in this verification",
+    "Long-running availability, outage recovery and school deployment were not measured",
+    "No student-authored implementation claimed"
+  ]
+}
