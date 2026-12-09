@@ -1,5 +1,7 @@
 # 서버 시작과 함께 외부 접속 — 2026-12-07
 
+2026-12-09 갱신: 공식 설치 위치의 실행 파일과 CLI `Running` 상태를 확인하고 `configure-remote.mjs`를 성공적으로 실행했다. 실제 장치 주소는 Git 제외 설정에만 저장했다. 로컬 서버는 시작됐지만 첫 외부 HTTPS 검증은 통과하지 못했다. 최초 HTTPS/Funnel 허용과 실제 다른 기기 접속은 아직 완료하지 않았다. 이후 Funnel 주소로 접속하는 휴대폰/다른 컴퓨터에는 Tailscale 앱을 설치하지 않아도 되며 브라우저에서 FingerRoll 관리자 로그인이 필요하다. 이 노트북의 서버·인터넷 연결이 유지돼야 한다. 아래 미설치 설명은 12월 7일 당시 상태다. [관찰·한계](../evidence/remote-setup-01/result.json).
+
 AI-authored 구현이다. 현재 버튼·저장소·자동 연결 로직은 합성 검사로 확인했지만 **이 PC의 Tailscale 설치·로그인, HTTPS/Funnel 허용과 실제 다른 기기 접속은 아직 완료되지 않았다.** 외부 접속 주소를 발급·공개했다고 주장하지 않는다.
 
 GitHub는 코드를 보관한다. GitHub Pages는 정적 파일 호스팅으로 이 Node.js·SQLite·USB 지문 서버를 실행하지 못한다. 실제 서버와 개인정보는 센서 연결 노트북에 두고 Tailscale Funnel의 HTTPS 주소로 관리자 로그인 화면에 접속하는 구성을 준비했다. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site), [Funnel](https://tailscale.com/docs/features/tailscale-funnel).

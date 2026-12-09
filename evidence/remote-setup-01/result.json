@@ -1,0 +1,17 @@
+{
+  "experimentId": "remote-setup-01",
+  "dateKst": "2026-12-09",
+  "operator": "User installed/signed in; AI assistant verified CLI and executed existing scripts",
+  "sourceRevision": "03d9bdc",
+  "commands": ["node scripts/configure-remote.mjs", "node scripts/start-fingerroll.mjs"],
+  "observed": {
+    "officialExecutableExists": true,
+    "backendRunning": true,
+    "privateAddressConfigSaved": true,
+    "localServerStarted": true,
+    "externalBootstrapVerified": false,
+    "externalStartResult": "External HTTPS probe not verified; initial HTTPS/Funnel authorization needs completion"
+  },
+  "excludedFromGit": ["Device/account details", "Actual device address", "Runtime remote.json", "Student data and credentials"],
+  "limitations": ["No successful external device access claimed", "No HTTPS/Funnel authorization completed by AI", "No student attendance or fingerprint mutation performed", "No new implementation or student-authored work claimed"]
+}
